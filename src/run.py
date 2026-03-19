@@ -5,7 +5,6 @@ import pathlib
 import time
 from typing import NamedTuple
 from datetime import datetime, timedelta
-from periodictable import elements
 import numpy as np
 import polars as pl
 from data import materials
