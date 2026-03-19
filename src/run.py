@@ -1,0 +1,245 @@
+import itertools
+import inspect
+import multiprocessing
+import pathlib
+import time
+from typing import NamedTuple
+from datetime import datetime, timedelta
+from periodictable import elements
+import numpy as np
+import polars as pl
+from data import materials
+from RCWA import calculate_first_order_transmission
+from rich.progress import (
+    BarColumn,
+    Progress,
+    SpinnerColumn,
+    TaskProgressColumn,
+    TextColumn,
+    TimeRemainingColumn,
+)
+from rich.pretty import pprint
+
+# Define the root directory
+dirpath: pathlib.Path = pathlib.Path(__file__).resolve().parent
+
+
+class SimulationParams(NamedTuple):
+    """Parameters for a single simulation run."""
+
+    material: str
+    height: float
+    sidewall_roughness: float
+    surface_roughness: float
+    wavelength: float
+    period: float | None = None
+    membrane: str | None = None
+    m_height: float | None = None
+
+
+def simulation_task(
+    params: SimulationParams,
+) -> tuple[str, float, float, float, float | None, str | None, float | None]:
+    """
+    Worker function to run a single simulation.
+
+    Args:
+        params (SimulationParams): The parameters for the simulation.
+
+    Returns
+    -------
+        tuple: (height, sidewall_roughness, wavelength, period, intensity)
+    """
+    intensity = calculate_first_order_transmission(
+        height=params.height,
+        mat=params.material,
+        sidewall_roughness=params.sidewall_roughness,
+        surface_roughness=params.surface_roughness,
+        wavelength=params.wavelength,
+        period=params.period,
+        membrane=params.membrane,
+        m_height=params.m_height,
+        # Default values for other parameters are used here.
+        # If needed, these could be added to SimulationParams.
+    )
+    return (
+        params.material,
+        params.height,
+        params.sidewall_roughness,
+        params.surface_roughness,
+        params.wavelength,
+        params.period,
+        params.membrane,
+        params.m_height,
+        intensity,
+    )
+
+
+def run_simulations(
+    heights: np.ndarray,
+    materials: list,
+    sidewall_roughness_values: np.ndarray,
+    surface_roughness_values: np.ndarray,
+    wavelengths: np.ndarray,
+    periods: np.ndarray,
+    membrane: list,
+    m_height: np.ndarray,
+    num_processes: int = 4,
+    num_repeats: int = 1,
+) -> pl.DataFrame:
+    """
+    Run RCWA simulations for all combinations of the provided parameters.
+
+    Args:
+        heights (np.ndarray): Array of grating heights (nm).
+        sidewall_roughness_values (np.ndarray): Array of sidewall sidewall_roughness values (nm RMS).
+        wavelengths (np.ndarray): Array of wavelengths (nm).
+        periods (np.ndarray): Array of grating periods (nm).
+        num_processes (int, optional): Number of parallel processes to use. Defaults to 4.
+
+    Returns
+    -------
+        pl.DataFrame: DataFrame containing the results with columns:
+                      'height', 'sidewall_roughness', 'wavelength', 'period', 'intensity'.
+    """
+    # specific progress bar columns
+
+    progress = Progress(
+        TextColumn("[progress.description]{task.description}"),
+        SpinnerColumn(spinner_name="monkey", finished_text="Calculations Complete 🚀"),
+        BarColumn(),
+        TaskProgressColumn(),
+        TimeRemainingColumn(),
+        expand=True,
+    )
+
+    # Generate all combinations of parameters
+    # itertools.product returns an iterator, but we need the total length for the progress bar
+    # so we convert to a list or calculate the length.
+    # Calculating length is cheaper than storing a huge list if it's very large,
+    # but for typical simulation parameters, a list is fine.
+
+    base_combinations = [
+        SimulationParams(*args)
+        for args in itertools.product(
+            materials,
+            heights,
+            sidewall_roughness_values,
+            surface_roughness_values,
+            wavelengths,
+            periods,
+            membrane,
+            m_height,
+        )
+    ]
+
+    combinations = []
+    for params in base_combinations:
+        for _ in range(num_repeats):
+            combinations.append(params)
+
+    total_sims = len(combinations)
+    pprint(f"Starting {total_sims} simulations...")
+
+    results: list[tuple[str, float, float, float, float, float, str, float, float]] = []
+
+    with progress:
+        task_id = progress.add_task(
+            "[green]Processing Simulations...", total=total_sims
+        )
+
+        # Use multiprocessing Pool
+        with multiprocessing.Pool(processes=num_processes) as pool:
+            # imap allows us to process results as they complete and update the progress bar
+            # chunksize can be tuned for performance
+            for result in pool.imap(simulation_task, combinations, chunksize=10):
+                results.append(result)
+                progress.advance(task_id)
+
+    # Create DataFrame
+    df = pl.DataFrame(
+        results,
+        schema=pl.Schema(
+            {
+                "material": pl.String(),
+                "height": pl.Float64(),
+                "sidewall_roughness": pl.Float64(),
+                "surface_roughness": pl.Float64(),
+                "wavelength": pl.Float64(),
+                "period": pl.Float64(),
+                "membrane": pl.String(),
+                "m_height": pl.Float64(),
+                "intensity": pl.Float64(),
+            }
+        ),
+        orient="row",
+    )
+
+    return df
+
+
+if __name__ == "__main__":
+    start_time = time.time()
+    today = datetime.today().strftime("%Y-%m-%d")
+
+    # # Test parms
+    # heights = np.arange(5, 100, 50)
+    # sidewall_roughness_values = np.arange(0, 5, 6)
+    # wavelengths = np.array([4.23])
+    # periods = np.arange(40, 41, 40)
+
+    # Define parameter ranges for the simulation
+    heights = np.arange(5, 150, 2)
+    sidewall_roughness_values = np.arange(0, 11, 2)
+    surface_roughness_values = np.arange(0, 11, 2)
+    wavelengths = np.array([4.23, 6.7])
+    # periods = np.arange(40, 81, 20)
+    membrane = np.array([0])
+    m_height = np.array([0])
+    periods = np.array([0])
+    materials = ["Ni", "NiCr", "W"]
+    num_repeats = 10
+
+    pprint(f"{multiprocessing.cpu_count()} processors available")
+    pprint("Running simulations with:")
+    pprint(f"{len(materials)}: Materials")
+    pprint(f"Heights: {heights}")
+    pprint(f"sidewall_roughness: {sidewall_roughness_values}")
+    pprint(f"surface_roughness_values: {surface_roughness_values}")
+    pprint(f"Wavelengths: {wavelengths}")
+    pprint(f"Periods: {periods}")
+    print(f"Repeats: {num_repeats}")
+
+    df = run_simulations(
+        heights=heights,
+        materials=materials,
+        sidewall_roughness_values=sidewall_roughness_values,
+        surface_roughness_values=surface_roughness_values,
+        wavelengths=wavelengths,
+        periods=periods,
+        membrane=membrane,
+        m_height=m_height,
+        num_processes=6,  # multiprocessing.cpu_count(),
+        num_repeats=num_repeats,
+    )
+
+    # Ensure data directory exists
+    data_dir = dirpath.parent / "data"
+    data_dir.mkdir(exist_ok=True)
+
+    output_path = (
+        data_dir
+        / f"{today}_simulation_results{f'_{membrane[0]}_membrane' if membrane != 0 else ''}_0.csv"
+    )
+
+    i = 1
+    while output_path.exists() is True:
+        output_path = (
+            data_dir
+            / f"{today}_simulation_results{f'_{membrane[0]}_membrane' if membrane != 0 else ''}_{i}.csv"
+        )
+        i += 1
+
+    df.write_csv(output_path)
+    pprint(f"Results saved to {output_path}")
+    pprint(f"Total execution time: {timedelta(seconds=(time.time() - start_time))}")

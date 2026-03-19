@@ -1,0 +1,23 @@
+[project]
+name = "grcwa-compare-materials"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "colormaps>=0.5.0",
+    "grcwa>=0.1.2",
+    "matplotlib>=3.10.8",
+    "periodictable>=2.1.0",
+    "polars>=1.39.0",
+    "pubchempy>=1.0.5",
+    "pyarrow>=23.0.1",
+    "rich>=14.3.3",
+    "scienceplots>=2.2.1",
+    "scikit-image>=0.26.0",
+    "scipy>=1.17.1",
+    "thesistools",
+]
+
+[tool.uv.sources]
+thesistools = { git = "https://github.com/blairium/thesistools.git" }
