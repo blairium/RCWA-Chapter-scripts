@@ -1,6 +1,7 @@
 from periodictable.density import density
 from periodictable.xsf import index_of_refraction
 import pathlib
+import functools
 import numpy as np
 from periodictable import core, elements, formulas
 from rich.pretty import pprint
@@ -44,6 +45,7 @@ for key, value in densities.items():
     materials[key] = formulas.parse_formula(f"{key}@{value}")
 
 
+@functools.lru_cache
 def get_optical_constants(
     compound: str, wavelength: float, density: str | None = None
 ) -> complex:
