@@ -10,7 +10,7 @@ script_dir: pathlib.Path = pathlib.Path(__file__).resolve().parent
 data_path = script_dir / "mcn_mat_list.txt"
 
 
-materials = dict()
+materials: dict[str, core.Element | formulas.Formula] = dict()
 with open(data_path, "r") as f:
     for line in f:
         val = line.strip()
@@ -25,7 +25,7 @@ with open(data_path, "r") as f:
 #     else:
 #         materials[key] = formulas.parse_formula(f'{key}@{value}')
 #         print(key, value.density)
-densities = {
+densities: dict[str, float] = {
     "Al2O3": 3.97,  # https://chemicalsafety.ilo.org/dyn/icsc/showcard.display?p_card_id=0351
     "NiCr": 8.3,  # https://bgh.de/media/b7/e3/e4/1710317240/24869_BGH_en_US.pdf
     "SiO2": 2.2,  # Crystalline silica https://pubchem.ncbi.nlm.nih.gov/source/hsdb/7168

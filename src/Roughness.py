@@ -197,6 +197,22 @@ def ban(
     corr_x: float,
     corr_y: float,
 ) -> np.ndarray:
+    """
+    Calculates the 2D correlation function for surface roughness.
+    Based on the Ban 2025 model.
+
+    Args:
+        rms (float): The root mean square roughness amplitude.
+        x1 (np.ndarray): First x position.
+        x2 (np.ndarray): Second x position.
+        y1 (np.ndarray): First y position.
+        y2 (np.ndarray): Second y position.
+        corr_x (float): Correlation length in the x direction.
+        corr_y (float): Correlation length in the y direction.
+
+    Returns:
+        np.ndarray: The calculated correlation value.
+    """
     return rms**2 * np.exp(
         -((np.abs(x1 - x2) ** 2) / (corr_x**2)) + ((np.abs(y1 - y2) ** 2) / corr_y**2)
     )
