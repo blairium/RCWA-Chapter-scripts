@@ -39,7 +39,7 @@ class SimulationParams(NamedTuple):
 
 def simulation_task(
     params: SimulationParams,
-) -> tuple[str, float, float, float, float | None, str | None, float | None]:
+) -> tuple[str, float, float, float, float, float | None, str | None, float | None, float]:
     """
     Worker function to run a single simulation.
 
@@ -48,7 +48,7 @@ def simulation_task(
 
     Returns
     -------
-        tuple: (height, sidewall_roughness, wavelength, period, intensity)
+        tuple: (material, height, sidewall_roughness, surface_roughness, wavelength, period, membrane, m_height, intensity)
     """
     intensity = calculate_first_order_transmission(
         height=params.height,
@@ -77,12 +77,12 @@ def simulation_task(
 
 def run_simulations(
     heights: np.ndarray,
-    materials: list,
+    materials: list[str],
     sidewall_roughness_values: np.ndarray,
     surface_roughness_values: np.ndarray,
     wavelengths: np.ndarray,
     periods: np.ndarray,
-    membrane: list,
+    membrane: list | np.ndarray,
     m_height: np.ndarray,
     num_processes: int = 4,
     num_repeats: int = 1,
@@ -92,15 +92,20 @@ def run_simulations(
 
     Args:
         heights (np.ndarray): Array of grating heights (nm).
-        sidewall_roughness_values (np.ndarray): Array of sidewall sidewall_roughness values (nm RMS).
+        materials (list[str]): List of material strings.
+        sidewall_roughness_values (np.ndarray): Array of sidewall roughness values (nm RMS).
+        surface_roughness_values (np.ndarray): Array of surface roughness values (nm RMS).
         wavelengths (np.ndarray): Array of wavelengths (nm).
         periods (np.ndarray): Array of grating periods (nm).
+        membrane (list | np.ndarray): List or array of membranes.
+        m_height (np.ndarray): Array of membrane heights.
         num_processes (int, optional): Number of parallel processes to use. Defaults to 4.
+        num_repeats (int, optional): Number of repeats for each combination. Defaults to 1.
 
     Returns
     -------
         pl.DataFrame: DataFrame containing the results with columns:
-                      'height', 'sidewall_roughness', 'wavelength', 'period', 'intensity'.
+                      'material', 'height', 'sidewall_roughness', 'surface_roughness', 'wavelength', 'period', 'membrane', 'm_height', 'intensity'.
     """
     # specific progress bar columns
 

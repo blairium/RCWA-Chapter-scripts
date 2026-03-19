@@ -184,14 +184,15 @@ def plot_simulation_results_all(csv_path: str | Path) -> None:
 
 
 def plot_simulation_results_slice(csv_path: str | Path, gh: np.ndarray | list) -> None:
-    """plot_simulation_results_slice _summary_
+    """
+    Plots simulation results focused on specific grating heights.
 
     Parameters
     ----------
     csv_path : str | Path
-        _description_
+        Path to the results CSV file.
     gh : np.ndarray | list
-        _description_
+        List or array of grating heights to filter by and plot.
     """
     df = pl.read_csv(csv_path)
     # Check if we have multiple wavelengths/periods to decide how to plot
@@ -275,8 +276,17 @@ def plot_simulation_results_slice(csv_path: str | Path, gh: np.ndarray | list) -
     plt.show()
 
 
-def get_params(df: pl.DataFrame) -> dict:
-    params: dict = {}
+def get_params(df: pl.DataFrame) -> dict[str, list]:
+    """
+    Extracts unique sorted parameters from a simulation DataFrame.
+
+    Args:
+        df (pl.DataFrame): Polars DataFrame of simulation results.
+
+    Returns:
+        dict[str, list]: Dictionary of parameter names and their unique sorted values.
+    """
+    params: dict[str, list] = {}
     for col in df.columns:
         if col == "intensity":
             pass
@@ -287,16 +297,22 @@ def get_params(df: pl.DataFrame) -> dict:
 
 def plot_simulation_result_mat(
     csv_path: str | Path,
-    wavelength: float,
-    period: float | list,
+    wavelength: float | list[float],
+    period: float | list[float] | None = None,
     roughness: float | None = None,
-    topk: float | None = None,
+    topk: int | None = None,
+    mats: list[str] | None = None,
 ) -> None:
     """
-    Plots the simulation results from the CSV file.
+    Plots the simulation results for multiple materials.
 
     Args:
         csv_path (str | Path): Path to the results CSV file.
+        wavelength (float | list[float]): Wavelength(s) to plot.
+        period (float | list[float] | None, optional): Grating period(s). Defaults to None.
+        roughness (float | None, optional): Specific roughness value to filter. Defaults to None.
+        topk (int | None, optional): If provided, filters to top k performing materials. Defaults to None.
+        mats (list[str] | None, optional): Specific materials to plot. Defaults to None.
     """
     df = pl.read_csv(csv_path)
     if period:
@@ -350,16 +366,21 @@ def plot_simulation_result_mat(
 def plot_simulation_result_mem(
     csv_path: str | Path,
     mem_csv_path: str | Path,
-    wavelength: float,
-    mats: list,
+    wavelength: float | list[float],
+    mats: list[str] | None = None,
     roughness: float | None = None,
-    topk: float | None = None,
+    topk: int | None = None,
 ) -> None:
     """
-    Plots the simulation results from the CSV file.
+    Plots the simulation results comparing grating with and without a membrane.
 
     Args:
-        csv_path (str | Path): Path to the results CSV file.
+        csv_path (str | Path): Path to the results CSV file (without membrane).
+        mem_csv_path (str | Path): Path to the results CSV file (with membrane).
+        wavelength (float | list[float]): Wavelength(s) to plot.
+        mats (list[str] | None, optional): Materials to plot. Defaults to None.
+        roughness (float | None, optional): Specific roughness value to filter. Defaults to None.
+        topk (int | None, optional): If provided, filters to top k performing materials. Defaults to None.
     """
     df = pl.read_csv(csv_path)
     df = df.drop("period")
@@ -457,16 +478,20 @@ def plot_simulation_result_mem(
 
 def plot_simulation_result_aspect(
     csv_path: str | Path,
-    wavelength: float,
+    wavelength: float | list[float],
     roughness: float | None = None,
-    topk: float | None = None,
-    mats: list | None = None,
+    topk: int | None = None,
+    mats: list[str] | None = None,
 ) -> None:
     """
-    Plots the simulation results from the CSV file.
+    Plots simulation results, focusing on aspects (scatter plot).
 
     Args:
         csv_path (str | Path): Path to the results CSV file.
+        wavelength (float | list[float]): Wavelength(s) to plot.
+        roughness (float | None, optional): Specific roughness value to filter. Defaults to None.
+        topk (int | None, optional): If provided, filters to top k performing materials. Defaults to None.
+        mats (list[str] | None, optional): Materials to plot. Defaults to None.
     """
     df = pl.read_csv(csv_path)
     df = df.drop("period")
@@ -527,16 +552,20 @@ def plot_simulation_result_aspect(
 
 def sort_df(
     csv_path: str | Path,
-    wavelength: float,
+    wavelength: float | list[float],
     period: float | None = None,
     roughness: float | None = None,
-    topk: float | None = None,
+    topk: int | None = None,
 ) -> None:
     """
-    Plots the simulation results from the CSV file.
+    Sorts and prints the simulation DataFrame for debugging/inspection.
 
     Args:
         csv_path (str | Path): Path to the results CSV file.
+        wavelength (float | list[float]): Wavelength(s) to filter.
+        period (float | None, optional): Grating period. Defaults to None.
+        roughness (float | None, optional): Specific roughness value to filter. Defaults to None.
+        topk (int | None, optional): Limit to top k results. Defaults to None.
     """
     df = pl.read_csv(csv_path)
     if period:
