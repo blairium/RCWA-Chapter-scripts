@@ -103,8 +103,6 @@ def apply_roughness(
     ni_sq_val = epgrid[Nx // 2, Ny // 2]
     vac_sq_val = epgrid[Nx - 1, Ny - 1]
 
-    rough_epgrid = np.copy(epgrid)
-
     # Sidewall Roughness
     if sidewall_roughness > 0:
         grid_res_y = period / Ny
@@ -139,10 +137,10 @@ def apply_roughness(
             new_boundary_x2 = np.clip(original_boundary_x2 + shift2, 0, Nx - 1)
 
             # Fill the middle with material
-            rough_epgrid[new_boundary_x1:new_boundary_x2, y] = ni_sq_val
+            epgrid[new_boundary_x1:new_boundary_x2, y] = ni_sq_val
             # Fill outside with vacuum
-            rough_epgrid[new_boundary_x2:, y] = vac_sq_val
-            rough_epgrid[:new_boundary_x1, y] = vac_sq_val
+            epgrid[new_boundary_x2:, y] = vac_sq_val
+            epgrid[:new_boundary_x1, y] = vac_sq_val
 
     if surface_roughness > 0:
         grid_res_x = period / Nx
@@ -172,9 +170,9 @@ def apply_roughness(
             new_boundary_y1 = np.clip(original_boundary_y1 + shift1, 0, Ny - 1)
 
             # Fill the middle with material
-            # rough_epgrid[x, 0:new_boundary_y1] = ni_sq_val
+            # epgrid[x, 0:new_boundary_y1] = ni_sq_val
             # Fill outside with vacuum
-            rough_epgrid[x, new_boundary_y1:] = vac_sq_val
+            epgrid[x, new_boundary_y1:] = vac_sq_val
 
     if (surface_roughness > 0) and (sidewall_roughness > 0):
         """
@@ -182,13 +180,13 @@ def apply_roughness(
         """
 
         imglabeled, island_count = measure.label(
-            rough_epgrid.real, background=0, return_num=True, connectivity=1
+            epgrid.real, background=0, return_num=True, connectivity=1
         )
         if island_count > 1:
             for region in list(sorted(imglabeled, key=len, reverse=True))[1:]:
-                rough_epgrid[region] = 1
+                epgrid[region] = 1
 
-    return rough_epgrid
+    return epgrid
 
 
 def ban(

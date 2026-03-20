@@ -196,8 +196,8 @@ if __name__ == "__main__":
 
     # Define parameter ranges for the simulation
     heights = np.array([40])  # np.arange(5, 150, 2)
-    sidewall_roughness_values = np.arange(0, 10.2, 0.25)
-    surface_roughness_values = np.arange(0, 10.2, 0.25)
+    sidewall_roughness_values = np.arange(0, 10.1, 0.1)
+    surface_roughness_values = np.arange(0, 10.1, 0.1)
     wavelengths = np.array([4.23, 6.7])
     # periods = np.arange(40, 81, 20)
     membrane = np.array([0])
