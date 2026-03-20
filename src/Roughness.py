@@ -5,11 +5,14 @@ from scipy.ndimage import gaussian_filter
 from scipy.stats import norm
 from skimage import measure
 
+import functools
+
 
 def correlation_function() -> None:
     return None
 
 
+@functools.lru_cache
 def sidewall_roughness(
     sigma: float, r1: np.ndarray, r2: np.ndarray, taux: float, tauz: float
 ) -> np.ndarray:

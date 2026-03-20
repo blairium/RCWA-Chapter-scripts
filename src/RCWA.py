@@ -1,8 +1,44 @@
 import grcwa
 import numpy as np
 from data import get_optical_constants
-
+import functools
 from Roughness import apply_roughness
+
+
+@functools.lru_cache
+def build_geomety(
+    mat, wavelength, membrane, height, period, nG, theta, phi, m_height, Nx, Ny
+):
+    # Refractive index for material at specified wavelength.
+    refractive_index_grating = get_optical_constants(mat, wavelength)
+    if membrane != 0:
+        refractive_index_membrane = get_optical_constants(membrane, wavelength)
+    refractive_index_vacuum = 1.0
+    if period == 0:
+        period = 2 * height
+    # GRCWA setup
+    L1 = [period, 0]
+    L2 = [0, period]
+
+    freq = 1.0 / wavelength
+
+    obj = grcwa.obj(nG, L1, L2, freq, theta, phi, verbose=0)
+
+    # Layer definition
+    obj.Add_LayerUniform(0, refractive_index_vacuum**2)
+    obj.Add_LayerGrid(height, Nx, Ny)
+    if m_height != 0:
+        obj.Add_LayerGrid(m_height, Nx, Ny)
+    obj.Add_LayerUniform(0, refractive_index_vacuum**2)
+    obj.Init_Setup()
+
+    # Grating pattern (binary with 50% fill factor)
+    epgrid_g = np.ones((Nx, Ny), dtype=complex) * refractive_index_vacuum**2
+    epgrid_g[Nx // 4 : 3 * Nx // 4, :] = refractive_index_grating**2
+    if membrane != 0:
+        return epgrid_g, obj, refractive_index_membrane
+    else:
+        return epgrid_g, obj, None
 
 
 def calculate_first_order_transmission(
@@ -40,33 +76,9 @@ def calculate_first_order_transmission(
         float: The first-order transmitted intensity.
     """
     grcwa.set_backend("numpy")
-
-    # Refractive index for material at specified wavelength.
-    refractive_index_grating = get_optical_constants(mat, wavelength)
-    if membrane != 0:
-        refractive_index_membrane = get_optical_constants(membrane, wavelength)
-    refractive_index_vacuum = 1.0
-    if period == 0:
-        period = 2 * height
-    # GRCWA setup
-    L1 = [period, 0]
-    L2 = [0, period]
-
-    freq = 1.0 / wavelength
-
-    obj = grcwa.obj(nG, L1, L2, freq, theta, phi, verbose=0)
-
-    # Layer definition
-    obj.Add_LayerUniform(0, refractive_index_vacuum**2)
-    obj.Add_LayerGrid(height, Nx, Ny)
-    if m_height != 0:
-        obj.Add_LayerGrid(m_height, Nx, Ny)
-    obj.Add_LayerUniform(0, refractive_index_vacuum**2)
-    obj.Init_Setup()
-
-    # Grating pattern (binary with 50% fill factor)
-    epgrid_g = np.ones((Nx, Ny), dtype=complex) * refractive_index_vacuum**2
-    epgrid_g[Nx // 4 : 3 * Nx // 4, :] = refractive_index_grating**2
+    epgrid_g, obj, refractive_index_membrane = build_geomety(
+        mat, wavelength, membrane, height, period, nG, theta, phi, m_height, Nx, Ny
+    )
 
     # Apply roughness
     epgrid_g = apply_roughness(
