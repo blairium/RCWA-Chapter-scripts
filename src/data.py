@@ -6,6 +6,7 @@ import numpy as np
 from periodictable import core, elements, formulas
 from rich.pretty import pprint
 from scipy.constants import Avogadro
+import math
 
 script_dir: pathlib.Path = pathlib.Path(__file__).resolve().parent
 data_path = script_dir / "mcn_mat_list.txt"
@@ -43,6 +44,17 @@ densities: dict[str, float] = {
 
 for key, value in densities.items():
     materials[key] = formulas.parse_formula(f"{key}@{value}")
+
+
+def find_nearest(array, value):
+    idx = np.searchsorted(array, value, side="left")
+    if idx > 0 and (
+        idx == len(array)
+        or math.fabs(value - array[idx - 1]) < math.fabs(value - array[idx])
+    ):
+        return array[idx - 1]
+    else:
+        return array[idx]
 
 
 @functools.lru_cache

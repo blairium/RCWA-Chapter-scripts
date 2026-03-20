@@ -38,7 +38,9 @@ class SimulationParams(NamedTuple):
 
 def simulation_task(
     params: SimulationParams,
-) -> tuple[str, float, float, float, float, float | None, str | None, float | None, float]:
+) -> tuple[
+    str, float, float, float, float, float | None, str | None, float | None, float
+]:
     """
     Worker function to run a single simulation.
 
@@ -193,9 +195,9 @@ if __name__ == "__main__":
     # periods = np.arange(40, 41, 40)
 
     # Define parameter ranges for the simulation
-    heights = np.arange(5, 150, 2)
-    sidewall_roughness_values = np.arange(0, 11, 2)
-    surface_roughness_values = np.arange(0, 11, 2)
+    heights = np.array([40])  # np.arange(5, 150, 2)
+    sidewall_roughness_values = np.arange(0, 10.2, 0.25)
+    surface_roughness_values = np.arange(0, 10.2, 0.25)
     wavelengths = np.array([4.23, 6.7])
     # periods = np.arange(40, 81, 20)
     membrane = np.array([0])
