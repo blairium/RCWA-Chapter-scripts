@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 Ag
 Al
 Al2O3
@@ -21,4 +22,29 @@ Ta2O5
 Mo
 Nb2O5
 NiFe
+=======
+Ag
+Al
+Al2O3
+Au
+Cr
+Fe
+Ge
+NiCr
+Pt
+SiO2
+Si
+Sn
+Ti
+TiO2
+Cu
+ITO
+Ni
+Pd
+W
+Ta2O5
+Mo
+Nb2O5
+NiFe
+>>>>>>> GRCWA-Compare-Materials/rcwa
 Y2O3

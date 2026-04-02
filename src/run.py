@@ -9,6 +9,7 @@ import numpy as np
 import polars as pl
 from data import materials
 from RCWA import calculate_first_order_transmission
+
 from rich.progress import (
     BarColumn,
     Progress,
@@ -51,18 +52,25 @@ def simulation_task(
     -------
         tuple: (material, height, sidewall_roughness, surface_roughness, wavelength, period, membrane, m_height, intensity)
     """
-    intensity = calculate_first_order_transmission(
-        height=params.height,
-        mat=params.material,
-        sidewall_roughness=params.sidewall_roughness,
-        surface_roughness=params.surface_roughness,
-        wavelength=params.wavelength,
-        period=params.period,
-        membrane=params.membrane,
-        m_height=params.m_height,
-        # Default values for other parameters are used here.
-        # If needed, these could be added to SimulationParams.
-    )
+    intensity = 0
+    while intensity == 0:
+        intensity = calculate_first_order_transmission(
+            height=params.height,
+            mat=params.material,
+            sidewall_roughness=params.sidewall_roughness,
+            surface_roughness=params.surface_roughness,
+            wavelength=params.wavelength,
+            period=params.period,
+            membrane=params.membrane,
+            m_height=params.m_height,
+            # Default values for other parameters are used here.
+            # If needed, these could be added to SimulationParams.
+        )
+        if intensity == 0:
+            print(
+                f"Material; {params.material}, sidewall roughness: {params.sidewall_roughness}, surface roughness: {params.surface_roughness} for wavelegnth: {params.wavelength} gives an intensity of zero!"
+            )
+
     return (
         params.material,
         params.height,
@@ -195,16 +203,16 @@ if __name__ == "__main__":
     # periods = np.arange(40, 41, 40)
 
     # Define parameter ranges for the simulation
-    heights = np.array([40])  # np.arange(5, 150, 2)
-    sidewall_roughness_values = np.arange(0, 10.1, 0.1)
-    surface_roughness_values = np.arange(0, 10.1, 0.1)
-    wavelengths = np.array([4.23, 6.7])
+    heights = np.arange(5, 150, 2)  # np.array([40])  # np.arange(5, 150, 2)
+    sidewall_roughness_values = np.array([0])  # np.arange(0, 6.1, 1)
+    surface_roughness_values = np.array([0])  # np.arange(0, 6.1, 1)
+    wavelengths = np.array([4.23, 6.7])  # , 6.7])
     # periods = np.arange(40, 81, 20)
     membrane = np.array([0])
     m_height = np.array([0])
     periods = np.array([0])
-    materials = ["Ni", "NiCr", "W"]
-    num_repeats = 10
+    materials = ["NiCr", "Ni", "W", "SiO2", "C5H8O2"]
+    num_repeats = 1  # 25
 
     pprint(f"{multiprocessing.cpu_count()} processors available")
     pprint("Running simulations with:")
