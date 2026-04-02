@@ -190,7 +190,14 @@ def dose_on_mask_required(D0: float, de: float, T: float, N: int = 4) -> float:
     """
     return D0 / (de * T * (N**3))
 
-
+def analytical_de(wl:float,t:float,delta_beta:float,f:float=0.5):
+    delta,beta = np.real(delta_beta), np.imag(delta_beta)
+    A = np.exp(-(2*np.pi*beta*t)/wl)
+    phi = (2*np.pi*delta*t)/wl
+    if f:
+        return ((np.sin(np.pi*f)/np.pi)**2)*(1+A**2-2*A*np.cos(phi))
+    else:
+        return  (1/np.pi**2)*(1+A**2-2*A*np.cos(phi))
 if __name__ == "__main__":
     print(
         dose_at_wafer(
