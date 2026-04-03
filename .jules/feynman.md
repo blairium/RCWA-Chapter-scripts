@@ -1,0 +1,3 @@
+## 2026-04-03 - [Array Step Precision in Gaussian Filtering]
+**Learning:** When creating symmetrical filter kernels (like the Gaussian kernel for RCWA spatial roughness), generating coordinate arrays directly from float bounds (e.g. `np.arange(-correlation_length, correlation_length)`) causes an asymmetrical and unpredictable array size if the float is non-integer.
+**Action:** Always explicitly round and cast filter bounds to integers (`np.ceil(length)`) to guarantee a perfectly symmetric array index layout, ensuring predictable mathematical convolution behavior and deterministic roughness application.
