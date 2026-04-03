@@ -56,7 +56,7 @@ def generate_correlated_noise(
         return np.random.normal(0, rms, n_points)
 
     rng = np.random.default_rng()
-    x = np.arange(-correlation_length, correlation_length)
+    x = np.arange(-int(np.ceil(correlation_length)), int(np.ceil(correlation_length)) + 1)
     dist = np.sqrt(x**2)
 
     # Avoid division by zero if correlation_length is extremely small,
@@ -126,19 +126,17 @@ def apply_roughness(
             Ny, rms_pixels, correlation_length, pixel_size_y
         )
 
-        # Apply displacements
-        for y in range(Ny):
-            shift1 = int(displacement1[y])
-            shift2 = int(displacement2[y])
+        # Apply displacements using NumPy broadcasting for significant speedup
+        # over element-wise python loop traversal.
+        shift1 = displacement1.astype(int)
+        shift2 = displacement2.astype(int)
 
-            new_boundary_x1 = np.clip(original_boundary_x1 + shift1, 0, Nx - 1)
-            new_boundary_x2 = np.clip(original_boundary_x2 + shift2, 0, Nx - 1)
+        new_boundary_x1 = np.clip(original_boundary_x1 + shift1, 0, Nx - 1)
+        new_boundary_x2 = np.clip(original_boundary_x2 + shift2, 0, Nx - 1)
 
-            # Fill the middle with material
-            epgrid[new_boundary_x1:new_boundary_x2, y] = ni_sq_val
-            # Fill outside with vacuum
-            epgrid[new_boundary_x2:, y] = vac_sq_val
-            epgrid[:new_boundary_x1, y] = vac_sq_val
+        x_idx = np.arange(Nx)[:, None]
+        mask = (x_idx >= new_boundary_x1) & (x_idx < new_boundary_x2)
+        epgrid[:] = np.where(mask, ni_sq_val, vac_sq_val)
 
     if surface_roughness > 0:
         grid_res_x = period / Nx
@@ -163,16 +161,15 @@ def apply_roughness(
         )
 
         # print(displacement1)
-        # Apply displacements
-        for x in range(original_boundary_x1, original_boundary_x2 + 1):
-            # print(x)
-            shift1 = int(displacement1[x])
+        # Apply displacements using fast 2D slicing arrays rather than looping
+        x_slice = slice(original_boundary_x1, original_boundary_x2 + 1)
+        shift1_surf = displacement1[x_slice].astype(int)
 
-            new_boundary_y1 = np.clip(original_boundary_y1 + shift1, 0, Ny - 1)
-            # Fill the middle with material
-            # epgrid[x, -new_boundary_y1:] = ni_sq_val
-            # Fill outside with vacuum
-            epgrid[x, new_boundary_y1:] = vac_sq_val
+        new_boundary_y1 = np.clip(original_boundary_y1 + shift1_surf, 0, Ny - 1)
+
+        y_idx = np.arange(Ny)[None, :]
+        mask_surf = y_idx >= new_boundary_y1[:, None]
+        epgrid[x_slice, :][mask_surf] = vac_sq_val
 
     if (surface_roughness > 0) and (sidewall_roughness > 0):
         """
