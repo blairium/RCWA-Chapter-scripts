@@ -82,9 +82,12 @@ def calculate_first_order_transmission(
         float: The first-order transmitted intensity.
     """
     grcwa.set_backend("numpy")
-    epgrid_g, obj, refractive_index_membrane, period = build_geomety(
+    epgrid_g_cache, obj, refractive_index_membrane, period = build_geomety(
         mat, wavelength, membrane, height, period, nG, theta, phi, m_height, Nx, Ny
     )
+    # Create a deep copy to avoid mutating the @functools.lru_cache array
+    epgrid_g = epgrid_g_cache.copy()
+
 
     # Apply roughness
 
@@ -146,6 +149,7 @@ if __name__ == "__main__":
     # Create the ideal grating grid
     epgrid_g_ideal = np.ones((Nx, Ny), dtype=complex) * refractive_index_vacuum**2
     epgrid_g_ideal[Nx // 4 : 3 * Nx // 4, :] = refractive_index_grating**2
+
 
     # Apply roughness
     epgrid_g_rough = apply_roughness(
