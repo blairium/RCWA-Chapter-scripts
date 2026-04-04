@@ -3,6 +3,18 @@ revision = 3
 requires-python = ">=3.13"
 
 [[package]]
+name = "autograd"
+version = "1.8.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/67/1c/3c24ec03c8ba4decc742b1df5a10c52f98c84ca8797757f313e7bdcdf276/autograd-1.8.0.tar.gz", hash = "sha256:107374ded5b09fc8643ac925348c0369e7b0e73bbed9565ffd61b8fd04425683", size = 2562146, upload-time = "2025-05-05T12:49:02.502Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/84/ea/e16f0c423f7d83cf8b79cae9452040fb7b2e020c7439a167ee7c317de448/autograd-1.8.0-py3-none-any.whl", hash = "sha256:4ab9084294f814cf56c280adbe19612546a35574d67c574b04933c7d2ecb7d78", size = 51478, upload-time = "2025-05-05T12:49:00.585Z" },
+]
+
+[[package]]
 name = "colormaps"
 version = "0.5.0"
 source = { registry = "https://pypi.org/simple" }
@@ -114,11 +126,25 @@ wheels = [
 ]
 
 [[package]]
+name = "grcwa"
+version = "0.1.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "autograd" },
+    { name = "numpy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/a9/4d/d79d7dfcf73bb402890bc573ad482036d524f39d1868383da7c4a47c2a4b/grcwa-0.1.2.tar.gz", hash = "sha256:f4983743b94cad92560c0cf528a66ad632357d4df5fd536eb5bbf2cb69708664", size = 933563, upload-time = "2020-11-02T05:40:45.547Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/39/ef/ba5eae2e967f124ffbcd58b07943ac54b9840b70d602a9df78d895faf459/grcwa-0.1.2-py3-none-any.whl", hash = "sha256:65dbc0151d46a22985c1fe7f1070347e67562363fcb04371e9d158e3ba6140ee", size = 22034, upload-time = "2020-11-02T05:40:40.127Z" },
+]
+
+[[package]]
 name = "grcwa-compare-materials"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "colormaps" },
+    { name = "grcwa" },
     { name = "matplotlib" },
     { name = "periodictable" },
     { name = "polars" },
@@ -132,6 +158,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "colormaps", specifier = ">=0.5.0" },
+    { name = "grcwa", specifier = ">=0.1.2" },
     { name = "matplotlib", specifier = ">=3.10.8" },
     { name = "periodictable", specifier = ">=2.1.0" },
     { name = "polars", specifier = ">=1.39.3" },
