@@ -180,9 +180,14 @@ def apply_roughness(
             epgrid.real, background=1, return_num=True, connectivity=2
         )
         if island_count > 1:
-            # print("Islands detected")
-            for region in list(sorted(imglabeled, key=len, reverse=True))[1:]:
-                epgrid[region] = 1
+            # Ignore background 0, find the label with the most pixels
+            counts = np.bincount(imglabeled.ravel())
+            counts[0] = 0
+            largest_label = counts.argmax()
+
+            # Mask out isolated islands and revert them to vacuum
+            mask_to_remove = (imglabeled > 0) & (imglabeled != largest_label)
+            epgrid[mask_to_remove] = vac_sq_val
 
     return epgrid
 
