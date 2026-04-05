@@ -5,3 +5,7 @@
 ## 2026-04-04 - [State Leakage via functools.lru_cache on Mutable Arrays]
 **Learning:** Decorating a function that returns a NumPy array with `@functools.lru_cache` creates a dangerous state-leakage vulnerability. Downstream functions that mutate the array in-place (e.g., applying roughness via boolean masking slicing) will permanently corrupt the cached object, causing mathematically incorrect outputs for all subsequent calls utilizing the same parameters.
 **Action:** Always call `.copy()` immediately upon retrieving a mutable object (like a NumPy array or list) from an LRU-cached function before passing it to any downstream logic that might alter its state.
+
+## 2026-04-05 - [Array Indexing Corruption via Unsorted Label Maps]
+**Learning:** Attempting to sort a 2D integer array like a label map (e.g. from `skimage.measure.label`) using Python's `sorted()` results in sorting the rows rather than connected components. Iterating over the sorted outcome and using each 1D row array as a slicing index (e.g. `array[region] = 1`) behaves as multi-dimensional coordinate indexing. This silently scrambles data or raises `IndexError` when array bounds are exceeded, completely failing to identify or remove morphological islands.
+**Action:** When filtering connected components from `skimage.measure.label`, strictly use vectorized operations such as `np.bincount(labels.ravel())` to find region sizes, determine the largest `argmax()`, and create explicit boolean masks (e.g. `(labels > 0) & (labels != largest)`) to target and mutate isolated regions.
