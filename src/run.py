@@ -120,7 +120,8 @@ def run_simulations(
 
     progress = Progress(
         TextColumn("[progress.description]{task.description}"),
-        SpinnerColumn(spinner_name="monkey", finished_text="Calculations Complete 🚀"),
+        SpinnerColumn(spinner_name="monkey",
+                      finished_text="Calculations Complete 🚀"),
         BarColumn(),
         TaskProgressColumn(),
         TimeRemainingColumn(),
@@ -155,7 +156,8 @@ def run_simulations(
     total_sims = len(combinations)
     pprint(f"Starting {total_sims} simulations...")
 
-    results: list[tuple[str, float, float, float, float, float, str, float, float]] = []
+    results: list[tuple[str, float, float, float,
+                        float, float, str, float, float]] = []
 
     with progress:
         task_id = progress.add_task(
@@ -203,15 +205,15 @@ if __name__ == "__main__":
     # periods = np.arange(40, 41, 40)
 
     # Define parameter ranges for the simulation
-    heights = np.arange(5, 150, 2)  # np.array([40])  # np.arange(5, 150, 2)
-    sidewall_roughness_values = np.array([0])  # np.arange(0, 6.1, 1)
-    surface_roughness_values = np.array([0])  # np.arange(0, 6.1, 1)
-    wavelengths = np.array([4.23, 6.7])  # , 6.7])
+    heights = np.array([300])  # np.arange(5, 150, 2)
+    sidewall_roughness_values = np.array([0])  # np.arange(0, 5.1, 1)
+    surface_roughness_values = np.array([0])  # np.arange(0, 5.1, 1)
+    wavelengths = np.arange(5, 8.1, .1)  # np.array([4.23, 6.7])  # , 6.7])
     # periods = np.arange(40, 81, 20)
     membrane = np.array([0])
     m_height = np.array([0])
     periods = np.array([0])
-    materials = ["NiCr", "Ni", "W", "SiO2", "C5H8O2"]
+    materials = ['diamond']  # ["NiCr", "Ni", "W"]  # , "SiO2", "C5H8O2"]
     num_repeats = 1  # 25
 
     pprint(f"{multiprocessing.cpu_count()} processors available")
@@ -256,4 +258,5 @@ if __name__ == "__main__":
 
     df.write_csv(output_path)
     pprint(f"Results saved to {output_path}")
-    pprint(f"Total execution time: {timedelta(seconds=(time.time() - start_time))}")
+    pprint(
+        f"Total execution time: {timedelta(seconds=(time.time() - start_time))}")
