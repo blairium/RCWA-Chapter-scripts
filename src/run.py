@@ -208,11 +208,11 @@ if __name__ == "__main__":
     heights = np.array([300])  # np.arange(5, 150, 2)
     sidewall_roughness_values = np.array([0])  # np.arange(0, 5.1, 1)
     surface_roughness_values = np.array([0])  # np.arange(0, 5.1, 1)
-    wavelengths = np.arange(5, 8.1, .1)  # np.array([4.23, 6.7])  # , 6.7])
+    wavelengths = np.arange(4, 8.1, .1)  # np.array([4.23, 6.7])  # , 6.7])
     # periods = np.arange(40, 81, 20)
     membrane = np.array([0])
     m_height = np.array([0])
-    periods = np.array([0])
+    periods = np.array([500])
     materials = ['diamond']  # ["NiCr", "Ni", "W"]  # , "SiO2", "C5H8O2"]
     num_repeats = 1  # 25
 
