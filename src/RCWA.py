@@ -122,15 +122,6 @@ def calculate_first_order_transmission(
 
     # Find the index for the (1,0) order
     order_index = np.where(np.all(orders == [1, 0], axis=1))[0][0]
-    # print(epgrid_g.shape)
-    # print(epgrid_g[:, :1:])
-    # fig_name = (
-    #     dirpath.parent
-    #     / "figures"
-    #     / f"grating_schematic_surface_r_{surface_roughness}.png"
-    # )
-    # plot_grating_schematic(epgrid_g, period, height, filename=fig_name)
-    # print(fig_name)
     return float(T_by_order[order_index])
 
 
