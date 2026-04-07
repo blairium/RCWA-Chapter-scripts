@@ -2,14 +2,9 @@ from tools import grating2wafer, wafer2grating, dose_at_wafer
 from thesistools.plotting import panel_labeller, add_subfig_label
 from pathlib import Path
 from uncertainties import ufloat, unumpy
-import matplotlib.lines as mlines
 import matplotlib.pyplot as plt
-import matplotlib as mpl
 import numpy as np
 import polars as pl
-from colormaps.cmaps import Cmaps
-from matplotlib.legend_handler import HandlerTuple
-from rich.pretty import pprint
 from plotting import get_params, colours, names
 from plot_roughness_figs import find_nearest, group_roughness
 
