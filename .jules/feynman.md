@@ -13,3 +13,7 @@
 ## 2026-04-06 - [Connected Components Array Performance]
 **Learning:** Using `skimage.measure.label` on a full floating-point permittivity grid is a major computational bottleneck, adding roughly ~0.02s per function call inside batch processing iterations. This operation is far slower than `scipy.ndimage.label`.
 **Action:** When identifying morphological structures or isolated components, always construct a boolean mask first (e.g., `epgrid.real != 1`), and use `scipy.ndimage.label` with `generate_binary_structure(epgrid.ndim, 2)` for optimal processing speed without sacrificing scientific connectivity accuracy.
+
+## 2026-04-07 - [Memory Allocation Overhead via NumPy Initializations]
+**Learning:** Using `np.ones((Nx, Ny)) * value` allocates an array filled with 1.0, then allocates a second intermediate array during the element-wise multiplication, before returning the result. This essentially doubles the memory operations for grid initializations compared to `np.full((Nx, Ny), value)`. Additionally, flattening massive multidimensional grids via `.flatten()` forces expensive deep copies, whereas `.ravel()` creates a flattened view (where memory layout permits).
+**Action:** Always pre-allocate with exact scalar values using `np.full` instead of array multiplication (`np.ones * val`). When feeding multidimensional physics grids into flat 1D solvers, strictly use `.ravel()` over `.flatten()` to minimize catastrophic memory fragmentation and GC pauses during high-throughput batch iterations.
