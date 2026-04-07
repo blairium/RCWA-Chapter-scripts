@@ -1,16 +1,13 @@
 import grcwa
 import numpy as np
 from data import get_optical_constants
-import functools
+from functools import lru_cache
 from Roughness import apply_roughness
 from plotting import plot_grating_schematic
-import pathlib
-import matplotlib.pyplot as plt
-
-dirpath: pathlib.Path = pathlib.Path(__file__).resolve().parent
 
 
-@functools.lru_cache
+
+@lru_cache
 def build_geomety(
     mat, wavelength, membrane, height, period, nG, theta, phi, m_height, Nx, Ny
 ):
@@ -85,7 +82,7 @@ def calculate_first_order_transmission(
     epgrid_g_cache, obj, refractive_index_membrane, period = build_geomety(
         mat, wavelength, membrane, height, period, nG, theta, phi, m_height, Nx, Ny
     )
-    # Create a deep copy to avoid mutating the @functools.lru_cache array
+    # Create a deep copy to avoid mutating the @lru_cache array
     epgrid_g = epgrid_g_cache.copy()
 
 
