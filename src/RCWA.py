@@ -1,15 +1,18 @@
 import grcwa
 import numpy as np
 from data import get_optical_constants
-from functools import lru_cache
+import functools
 from Roughness import apply_roughness
 from plotting import plot_grating_schematic
+import pathlib
+import matplotlib.pyplot as plt
+
+dirpath: pathlib.Path = pathlib.Path(__file__).resolve().parent
 
 
-
-@lru_cache
+@functools.lru_cache
 def build_geomety(
-    mat, wavelength, membrane, height, period, nG, theta, phi, m_height, Nx, Ny
+    mat, wavelength, membrane, height, period, nG, theta, phi, m_height, Nx, Ny, duty_cycle=0.5
 ):
     # Refractive index for material at specified wavelength.
     refractive_index_grating = get_optical_constants(mat, wavelength)
@@ -34,9 +37,11 @@ def build_geomety(
     obj.Add_LayerUniform(0, refractive_index_vacuum**2)
     obj.Init_Setup()
 
-    # Grating pattern (binary with 50% fill factor)
+    # Grating pattern (binary with defined fill factor)
     epgrid_g = np.ones((Nx, Ny), dtype=complex) * refractive_index_vacuum**2
-    epgrid_g[Nx // 4 : 3 * Nx // 4, :] = refractive_index_grating**2
+    start_idx = int(Nx * (1 - duty_cycle) / 2)
+    end_idx = int(Nx * (1 + duty_cycle) / 2)
+    epgrid_g[start_idx : end_idx, :] = refractive_index_grating**2
     # print(epgrid_g.shape)
     if membrane != 0:
         return epgrid_g, obj, refractive_index_membrane, period
@@ -58,6 +63,7 @@ def calculate_first_order_transmission(
     Ny: int = 1000,
     membrane: str | int = 0,
     m_height: float | int = 0,
+    duty_cycle: float = 0.5,
 ) -> float:
     """
     Calculates the first-order transmitted diffraction intensity for a binary grating.
@@ -73,6 +79,7 @@ def calculate_first_order_transmission(
         phi (float, optional): Incident angle phi. Defaults to 0.0.
         Nx (int, optional): Grid size in x. Defaults to 1000.
         Ny (int, optional): Grid size in y. Defaults to 1000.
+        duty_cycle (float, optional): Duty cycle of the grating. Defaults to 0.5.
 
     Returns
     -------
@@ -80,9 +87,9 @@ def calculate_first_order_transmission(
     """
     grcwa.set_backend("numpy")
     epgrid_g_cache, obj, refractive_index_membrane, period = build_geomety(
-        mat, wavelength, membrane, height, period, nG, theta, phi, m_height, Nx, Ny
+        mat, wavelength, membrane, height, period, nG, theta, phi, m_height, Nx, Ny, duty_cycle
     )
-    # Create a deep copy to avoid mutating the @lru_cache array
+    # Create a deep copy to avoid mutating the @functools.lru_cache array
     epgrid_g = epgrid_g_cache.copy()
 
 
@@ -122,6 +129,15 @@ def calculate_first_order_transmission(
 
     # Find the index for the (1,0) order
     order_index = np.where(np.all(orders == [1, 0], axis=1))[0][0]
+    # print(epgrid_g.shape)
+    # print(epgrid_g[:, :1:])
+    # fig_name = (
+    #     dirpath.parent
+    #     / "figures"
+    #     / f"grating_schematic_surface_r_{surface_roughness}.png"
+    # )
+    # plot_grating_schematic(epgrid_g, period, height, filename=fig_name)
+    # print(fig_name)
     return float(T_by_order[order_index])
 
 
