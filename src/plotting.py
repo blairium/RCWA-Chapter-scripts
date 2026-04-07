@@ -668,8 +668,9 @@ def sort_df(
 
 
 if __name__ == "__main__":
+    script_dir = Path(__file__).resolve().parent.parent
     file = "./data/2026-03-26_simulation_results_0.csv"
-    braig = "./data/2026-04-06_simulation_results_2.csv"
+    braig = script_dir / "data" / "2026-04-06_simulation_results_2.csv"
     plot_braig(braig)
     # plot_simulation_result_mem(
     #     "./data/2026-03-19_simulation_results_0.csv",
