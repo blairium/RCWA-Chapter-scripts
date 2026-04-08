@@ -1,9 +1,14 @@
 import grcwa
 import numpy as np
-from data import get_optical_constants
+try:
+    from .data import get_optical_constants
+    from .Roughness import apply_roughness
+    from .plotting import plot_grating_schematic
+except ImportError:
+    from data import get_optical_constants
+    from Roughness import apply_roughness
+    from plotting import plot_grating_schematic
 import functools
-from Roughness import apply_roughness
-from plotting import plot_grating_schematic
 import pathlib
 import matplotlib.pyplot as plt
 

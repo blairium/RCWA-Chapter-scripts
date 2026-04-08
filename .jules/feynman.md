@@ -17,3 +17,11 @@
 ## 2026-04-07 - [Memory Allocation Overhead via NumPy Initializations]
 **Learning:** Using `np.ones((Nx, Ny)) * value` allocates an array filled with 1.0, then allocates a second intermediate array during the element-wise multiplication, before returning the result. This essentially doubles the memory operations for grid initializations compared to `np.full((Nx, Ny), value)`. Additionally, flattening massive multidimensional grids via `.flatten()` forces expensive deep copies, whereas `.ravel()` creates a flattened view (where memory layout permits).
 **Action:** Always pre-allocate with exact scalar values using `np.full` instead of array multiplication (`np.ones * val`). When feeding multidimensional physics grids into flat 1D solvers, strictly use `.ravel()` over `.flatten()` to minimize catastrophic memory fragmentation and GC pauses during high-throughput batch iterations.
+
+## 2026-04-08 - [Thread Oversubscription in Multiprocessing with BLAS/LAPACK]
+**Learning:** Using Python's `multiprocessing` to run scientific functions that internally invoke multithreaded linear algebra backends (like OpenBLAS, MKL, or grcwa's eigen-solvers) causes severe CPU thrashing. This nested threading leads to exponentially worse execution times rather than performance gains.
+**Action:** Always constrain multithreaded BLAS/LAPACK libraries to a single thread per worker node by explicitly setting `OMP_NUM_THREADS=1`, `OPENBLAS_NUM_THREADS=1`, and `MKL_NUM_THREADS=1` at the top of the entry point script *before* any numerical libraries are imported.
+
+## 2026-04-08 - [Infinite Loops in Deterministic Computations]
+**Learning:** Repeating deterministic mathematical functions in a `while` loop to wait for a "successful" non-zero outcome causes permanent execution lockups when physical parameter inputs inherently produce exactly zero.
+**Action:** When calculating scientific outputs that might validly return zero (such as transmission through an opaque material or mathematically null diffraction orders), always include a strict maximum retry limit in the conditional loop to prevent infinite blocking.

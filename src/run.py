@@ -1,3 +1,10 @@
+import os
+
+# Prevent severe CPU thrashing caused by nested threading between multiprocessing and BLAS/LAPACK.
+os.environ["OMP_NUM_THREADS"] = "1"
+os.environ["OPENBLAS_NUM_THREADS"] = "1"
+os.environ["MKL_NUM_THREADS"] = "1"
+
 import itertools
 import inspect
 import multiprocessing
@@ -7,8 +14,12 @@ from typing import NamedTuple
 from datetime import datetime, timedelta
 import numpy as np
 import polars as pl
-from data import materials
-from RCWA import calculate_first_order_transmission
+try:
+    from .data import materials
+    from .RCWA import calculate_first_order_transmission
+except ImportError:
+    from data import materials
+    from RCWA import calculate_first_order_transmission
 
 from rich.progress import (
     BarColumn,
@@ -53,7 +64,8 @@ def simulation_task(
         tuple: (material, height, sidewall_roughness, surface_roughness, wavelength, period, membrane, m_height, intensity)
     """
     intensity = 0
-    while intensity == 0:
+    retries = 0
+    while intensity == 0 and retries < 5:
         intensity = calculate_first_order_transmission(
             height=params.height,
             mat=params.material,
@@ -68,8 +80,9 @@ def simulation_task(
         )
         if intensity == 0:
             print(
-                f"Material; {params.material}, sidewall roughness: {params.sidewall_roughness}, surface roughness: {params.surface_roughness} for wavelegnth: {params.wavelength} gives an intensity of zero!"
+                f"Material; {params.material}, sidewall roughness: {params.sidewall_roughness}, surface roughness: {params.surface_roughness} for wavelegnth: {params.wavelength} gives an intensity of zero! Retry {retries}"
             )
+            retries += 1
 
     return (
         params.material,
