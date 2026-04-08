@@ -1,9 +1,14 @@
 import grcwa
 import numpy as np
-from data import get_optical_constants
+try:
+    from .data import get_optical_constants
+    from .Roughness import apply_roughness
+    from .plotting import plot_grating_schematic
+except ImportError:
+    from data import get_optical_constants
+    from Roughness import apply_roughness
+    from plotting import plot_grating_schematic
 import functools
-from Roughness import apply_roughness
-from plotting import plot_grating_schematic
 import pathlib
 import matplotlib.pyplot as plt
 
@@ -38,7 +43,8 @@ def build_geomety(
     obj.Init_Setup()
 
     # Grating pattern (binary with defined fill factor)
-    epgrid_g = np.ones((Nx, Ny), dtype=complex) * refractive_index_vacuum**2
+    # Feynman Optimization: Use np.full to avoid double allocation (np.ones * val)
+    epgrid_g = np.full((Nx, Ny), refractive_index_vacuum**2, dtype=complex)
     start_idx = int(Nx * (1 - duty_cycle) / 2)
     end_idx = int(Nx * (1 + duty_cycle) / 2)
     epgrid_g[start_idx : end_idx, :] = refractive_index_grating**2
@@ -105,12 +111,15 @@ def calculate_first_order_transmission(
         )
 
     if membrane != 0:
-        epgrid_m = np.ones((Nx, Ny), dtype=complex) * refractive_index_membrane**2
+        # Feynman Optimization: Use np.full instead of np.ones * val
+        epgrid_m = np.full((Nx, Ny), refractive_index_membrane**2, dtype=complex)
 
-        epgrid = np.concatenate((epgrid_g.flatten(), epgrid_m.flatten()))
+        # Feynman Optimization: Use .ravel() instead of .flatten() to avoid deep copies of arrays
+        epgrid = np.concatenate((epgrid_g.ravel(), epgrid_m.ravel()))
         obj.GridLayer_geteps(epgrid)
     else:
-        obj.GridLayer_geteps(epgrid_g.flatten())
+        # Feynman Optimization: Use .ravel() instead of .flatten() to avoid deep copies
+        obj.GridLayer_geteps(epgrid_g.ravel())
 
     # Excitation
     planewave = {"p_amp": 0, "s_amp": 1, "p_phase": 0, "s_phase": 0}
@@ -151,7 +160,8 @@ if __name__ == "__main__":
     refractive_index_vacuum = 1.0
 
     # Create the ideal grating grid
-    epgrid_g_ideal = np.ones((Nx, Ny), dtype=complex) * refractive_index_vacuum**2
+    # Feynman Optimization: Use np.full instead of np.ones * val
+    epgrid_g_ideal = np.full((Nx, Ny), refractive_index_vacuum**2, dtype=complex)
     epgrid_g_ideal[Nx // 4 : 3 * Nx // 4, :] = refractive_index_grating**2
 
 

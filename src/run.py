@@ -1,3 +1,10 @@
+import os
+
+# Prevent severe CPU thrashing caused by nested threading between multiprocessing and BLAS/LAPACK.
+os.environ["OMP_NUM_THREADS"] = "1"
+os.environ["OPENBLAS_NUM_THREADS"] = "1"
+os.environ["MKL_NUM_THREADS"] = "1"
+
 import itertools
 import inspect
 import multiprocessing
@@ -7,8 +14,12 @@ from typing import NamedTuple
 from datetime import datetime, timedelta
 import numpy as np
 import polars as pl
-from data import materials
-from RCWA import calculate_first_order_transmission
+try:
+    from .data import materials
+    from .RCWA import calculate_first_order_transmission
+except ImportError:
+    from data import materials
+    from RCWA import calculate_first_order_transmission
 
 from rich.progress import (
     BarColumn,
@@ -53,7 +64,8 @@ def simulation_task(
         tuple: (material, height, sidewall_roughness, surface_roughness, wavelength, period, membrane, m_height, intensity)
     """
     intensity = 0
-    while intensity == 0:
+    retries = 0
+    while intensity == 0 and retries < 5:
         intensity = calculate_first_order_transmission(
             height=params.height,
             mat=params.material,
@@ -68,8 +80,9 @@ def simulation_task(
         )
         if intensity == 0:
             print(
-                f"Material; {params.material}, sidewall roughness: {params.sidewall_roughness}, surface roughness: {params.surface_roughness} for wavelegnth: {params.wavelength} gives an intensity of zero!"
+                f"Material; {params.material}, sidewall roughness: {params.sidewall_roughness}, surface roughness: {params.surface_roughness} for wavelegnth: {params.wavelength} gives an intensity of zero! Retry {retries}"
             )
+            retries += 1
 
     return (
         params.material,
@@ -120,7 +133,8 @@ def run_simulations(
 
     progress = Progress(
         TextColumn("[progress.description]{task.description}"),
-        SpinnerColumn(spinner_name="monkey", finished_text="Calculations Complete 🚀"),
+        SpinnerColumn(spinner_name="monkey",
+                      finished_text="Calculations Complete 🚀"),
         BarColumn(),
         TaskProgressColumn(),
         TimeRemainingColumn(),
@@ -155,7 +169,8 @@ def run_simulations(
     total_sims = len(combinations)
     pprint(f"Starting {total_sims} simulations...")
 
-    results: list[tuple[str, float, float, float, float, float, str, float, float]] = []
+    results: list[tuple[str, float, float, float,
+                        float, float, str, float, float]] = []
 
     with progress:
         task_id = progress.add_task(
@@ -203,16 +218,16 @@ if __name__ == "__main__":
     # periods = np.arange(40, 41, 40)
 
     # Define parameter ranges for the simulation
-    heights = np.array([40])
-    sidewall_roughness_values = np.arange(0, 5.1, 1)
-    surface_roughness_values = np.arange(0, 5.1, 1)
-    wavelengths = np.array([4.23, 6.7])  # , 6.7])
+    heights = np.array([300])  # np.arange(5, 150, 2)
+    sidewall_roughness_values = np.array([0])  # np.arange(0, 5.1, 1)
+    surface_roughness_values = np.array([0])  # np.arange(0, 5.1, 1)
+    wavelengths = np.arange(4, 8.1, .1)  # np.array([4.23, 6.7])  # , 6.7])
     # periods = np.arange(40, 81, 20)
     membrane = np.array([0])
     m_height = np.array([0])
-    periods = np.array([0])
-    materials = ["NiCr", "Ni", "W"]  # , "SiO2", "C5H8O2"]
-    num_repeats = 25
+    periods = np.array([500])
+    materials = ['diamond']  # ["NiCr", "Ni", "W"]  # , "SiO2", "C5H8O2"]
+    num_repeats = 1  # 25
 
     pprint(f"{multiprocessing.cpu_count()} processors available")
     pprint("Running simulations with:")
@@ -256,4 +271,5 @@ if __name__ == "__main__":
 
     df.write_csv(output_path)
     pprint(f"Results saved to {output_path}")
-    pprint(f"Total execution time: {timedelta(seconds=(time.time() - start_time))}")
+    pprint(
+        f"Total execution time: {timedelta(seconds=(time.time() - start_time))}")
