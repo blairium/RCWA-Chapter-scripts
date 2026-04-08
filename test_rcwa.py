@@ -1,5 +1,3 @@
-import sys
-import os
 import numpy as np
 from src.RCWA import calculate_first_order_transmission
 from src.Roughness import apply_roughness
