@@ -2,7 +2,6 @@ from pathlib import Path
 
 import matplotlib.lines as mlines
 import matplotlib.pyplot as plt
-import matplotlib as mpl
 import numpy as np
 import polars as pl
 from colormaps.cmaps import Cmaps
@@ -169,7 +168,7 @@ def plot_simulation_results_all(csv_path: str | Path) -> None:
 
             for r in roughnesses:
                 data = grouped.filter(pl.col("roughness") == r).sort("height")
-                ideal = grouped.filter(pl.col("roughness") == 0).sort("height")
+                grouped.filter(pl.col("roughness") == 0).sort("height")
 
                 # If std_intensity is null (e.g. only 1 run), fill with 0
                 mean_intensity = data["mean_intensity"]
@@ -256,7 +255,7 @@ def plot_simulation_results_slice(csv_path: str | Path, gh: np.ndarray | list) -
                 for r in roughnesses:
                     data = grouped.filter(
                         pl.col("roughness") == r).sort("height")
-                    ideal = grouped.filter(
+                    grouped.filter(
                         pl.col("roughness") == 0).sort("height")
 
                     # If std_intensity is null (e.g. only 1 run), fill with 0
@@ -407,7 +406,7 @@ def plot_braig(
         df = df.filter((pl.col("period") == period))
     else:
         df = df.drop("period")
-    params = get_params(df)
+    get_params(df)
 
     fig, ax = plt.subplots()
     de_braig = np.array([20.7, 24.2, 26.5, 27.7, 28.3,
@@ -436,7 +435,7 @@ def plot_braig(
     fig_dir.mkdir(exist_ok=True)
     fname = (
         fig_dir
-        / f"de_vs_wl.pdf"
+        / "de_vs_wl.pdf"
     )
     plt.savefig(fname)
     plt.show()
@@ -551,7 +550,7 @@ def plot_simulation_result_mem(
     plt.tight_layout()
     fig_dir = Path(__file__).resolve().parent.parent / "figures"
     fig_dir.mkdir(exist_ok=True)
-    fname = fig_dir / f"MCN_Materials_DE1_Aspect1_HP_mem_50nm_Si3N4.pdf"
+    fname = fig_dir / "MCN_Materials_DE1_Aspect1_HP_mem_50nm_Si3N4.pdf"
     plt.savefig(fname)
     plt.show()
 
@@ -626,7 +625,7 @@ def plot_simulation_result_aspect(
     plt.tight_layout()
     fig_dir = Path(__file__).resolve().parent.parent / "figures"
     fig_dir.mkdir(exist_ok=True)
-    fname = fig_dir / f"MCN_Materials_DE1_Aspect1_HP_mem.pdf"
+    fname = fig_dir / "MCN_Materials_DE1_Aspect1_HP_mem.pdf"
     plt.savefig(fname)
     plt.show()
 
@@ -653,7 +652,7 @@ def sort_df(
         df = df.filter((pl.col("period") == period))
     else:
         df = df.drop("period")
-    params = get_params(df)
+    get_params(df)
 
     if roughness is None:
         df = df.filter((pl.col("roughness") == 0))

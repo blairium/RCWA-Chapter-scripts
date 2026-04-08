@@ -1,11 +1,8 @@
-from periodictable.density import density
 from periodictable.xsf import index_of_refraction
 import pathlib
 import functools
 import numpy as np
 from periodictable import core, elements, formulas
-from rich.pretty import pprint
-from scipy.constants import Avogadro
 import math
 
 script_dir: pathlib.Path = pathlib.Path(__file__).resolve().parent
