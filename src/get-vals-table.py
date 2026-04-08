@@ -1,7 +1,8 @@
+from plotting import get_params
 import polars as pl
 from pathlib import Path
 from tools import analytical_de
-from data import get_optical_constants
+from data import get_optical_constants, materials
 import numpy as np
 import matplotlib.pyplot as plt
 plt.rcParams.update({

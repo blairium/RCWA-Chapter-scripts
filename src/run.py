@@ -6,6 +6,7 @@ os.environ["OPENBLAS_NUM_THREADS"] = "1"
 os.environ["MKL_NUM_THREADS"] = "1"
 
 import itertools
+import inspect
 import multiprocessing
 import pathlib
 import time
@@ -79,7 +80,7 @@ def simulation_task(
         )
         if intensity == 0:
             print(
-                f"Material; {params.material}, sidewall roughness: {params.sidewall_roughness}, surface roughness: {params.surface_roughness} for wavelegnth: {params.wavelength} gives an intensity of zero! Retry: {retries}"
+                f"Material; {params.material}, sidewall roughness: {params.sidewall_roughness}, surface roughness: {params.surface_roughness} for wavelegnth: {params.wavelength} gives an intensity of zero! Retry {retries}"
             )
             retries += 1
 

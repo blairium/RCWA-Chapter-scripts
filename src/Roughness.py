@@ -1,6 +1,8 @@
+import matplotlib.pyplot as plt
 import numpy as np
 import scipy.signal
-from scipy.ndimage import label, generate_binary_structure
+from scipy.ndimage import gaussian_filter, label, generate_binary_structure
+from scipy.stats import norm
 
 import functools
 
@@ -104,7 +106,7 @@ def apply_roughness(
     original_boundary_x1, original_boundary_x2 = Nx // 4, 3 * Nx // 4
     # Sidewall Roughness
     if sidewall_roughness > 0:
-        period / Ny
+        grid_res_y = period / Ny
         # Assuming square unit cell or period in y matches correlation length scale
         pixel_size_y = period / Ny
 
@@ -136,7 +138,7 @@ def apply_roughness(
         epgrid[:] = np.where(mask, ni_sq_val, vac_sq_val)
 
     if surface_roughness > 0:
-        period / Nx
+        grid_res_x = period / Nx
         # Assuming square unit cell or period in y matches correlation length scale
         pixel_size_x = period / Nx
 

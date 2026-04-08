@@ -10,6 +10,7 @@ except ImportError:
     from plotting import plot_grating_schematic
 import functools
 import pathlib
+import matplotlib.pyplot as plt
 
 dirpath: pathlib.Path = pathlib.Path(__file__).resolve().parent
 
