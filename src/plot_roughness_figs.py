@@ -126,9 +126,8 @@ def plot_simulation_results_slice(
         sharey=True,
         # layout="constrained",
     )
-    print(
-        f' Material & Wavelength [nm] & Roughness [nm] & Intensity loss [\%]')
-    print(f'  &  & Sidewall & Surface & Both')
+    print(f" Material & Wavelength [nm] & Roughness [nm] & Intensity loss [\%]")
+    print(f"  &  & Sidewall & Surface & Both")
     for j, (ax, w) in enumerate(zip(axes.flatten(), unique_vals["wavelength"])):
         for i, mat in enumerate(sorted(unique_vals["material"], key=len)):
             # for j, (sr,swr) in enumerate(zip(unique_vals['surface_roughness'],unique_vals['sidewall_roughness'])):
@@ -142,14 +141,16 @@ def plot_simulation_results_slice(
             )
             intensity_unc_both = unumpy.uarray(intensity, intensity_err)
             intensity_unc_both_loss = (
-                1-(intensity_unc_both/intensity_unc_both[0]))*100
+                1 - (intensity_unc_both / intensity_unc_both[0])
+            ) * 100
 
             # for r, i in zip(unique_vals["sidewall_roughness"], ((1-(intensity_unc_both/intensity_unc_both[0]))*100)):
             #     if r in [2, 4]:
             #         print(
             #             f'Both & {mat} & {w} & {r} & {i} \\')
             (
-                m, (
+                m,
+                (
                     p,
                     _,
                 ),
@@ -171,7 +172,8 @@ def plot_simulation_results_slice(
             )
             intensity_unc_side = unumpy.uarray(intensity, intensity_err)
             intensity_unc_side_loss = (
-                1-(intensity_unc_side/intensity_unc_side[0]))*100
+                1 - (intensity_unc_side / intensity_unc_side[0])
+            ) * 100
             # for r, i in zip(unique_vals["sidewall_roughness"], ((1-(intensity_unc_side/intensity_unc_side[0]))*100)):
             #     if r in [2, 4]:
             #         print(
@@ -194,12 +196,14 @@ def plot_simulation_results_slice(
             )
             intensity_unc_surf = unumpy.uarray(intensity, intensity_err)
             intensity_unc_surf_loss = (
-                1-(intensity_unc_surf/intensity_unc_surf[0]))*100
+                1 - (intensity_unc_surf / intensity_unc_surf[0])
+            ) * 100
 
             for j, r in enumerate(unique_vals["sidewall_roughness"]):
                 if r in [2, 4]:
                     print(
-                        f' {mat} & {w} & {r}& {intensity_unc_side_loss[j]} & {intensity_unc_surf_loss[j]}& {intensity_unc_both_loss[j]} {r'\\'}')
+                        f" {mat} & {w} & {r}& {intensity_unc_side_loss[j]} & {intensity_unc_surf_loss[j]}& {intensity_unc_both_loss[j]} {r'\\'}"
+                    )
             ax.errorbar(
                 unique_vals["surface_roughness"],
                 intensity,
@@ -213,19 +217,16 @@ def plot_simulation_results_slice(
             )
 
         add_subfig_label(ax, labeller.next())
-        add_subfig_label(ax, f"{r'$\lambda=$'}{w} nm",
-                         align="right", brackets=False)
-        ax.set_xlabel("Sidewall Roughness (nm)")
+        add_subfig_label(ax, f"{r'$\lambda=$'}{w} nm", align="right", brackets=False)
+        ax.set_xlabel("Roughness [nm]")
     axes[0].set_ylabel("First-order Diffracted Flux Intensity")
     plt.tight_layout()
     fig.subplots_adjust(right=0.81)
     handles, labels = ax.get_legend_handles_labels()
     fig.legend(handles, labels, loc="center left", bbox_to_anchor=(0.81, 0.5))
-    fname = Path(__file__).resolve().parent.parent / \
-        "figures" / f"{csv_path.stem}.pdf"
+    fname = Path(__file__).resolve().parent.parent / "figures" / f"{csv_path.stem}.pdf"
     plt.savefig(fname)
-    fname = Path(__file__).resolve().parent.parent / \
-        "figures" / f"{csv_path.stem}.png"
+    fname = Path(__file__).resolve().parent.parent / "figures" / f"{csv_path.stem}.png"
     plt.savefig(fname, dpi=500)
     plt.show()
 
@@ -330,8 +331,7 @@ def plot_simulation_results_slice_norm(
             )
 
         add_subfig_label(ax, labeller.next())
-        add_subfig_label(ax, f"{r'$\lambda=$'}{w} nm",
-                         align="right", brackets=False)
+        add_subfig_label(ax, f"{r'$\lambda=$'}{w} nm", align="right", brackets=False)
         ax.set_xlabel("Sidewall Roughness (nm)")
         # ax.set_ylim(top=1.025)
     axes[0].set_ylabel("First-order Diffracted Flux Intensity [a.u]")
@@ -340,13 +340,11 @@ def plot_simulation_results_slice_norm(
     handles, labels = ax.get_legend_handles_labels()
     fig.legend(handles, labels, loc="center left", bbox_to_anchor=(0.81, 0.5))
     fname = (
-        Path(__file__).resolve().parent.parent /
-        "figures" / f"{csv_path.stem}_norm.pdf"
+        Path(__file__).resolve().parent.parent / "figures" / f"{csv_path.stem}_norm.pdf"
     )
     plt.savefig(fname)
     fname = (
-        Path(__file__).resolve().parent.parent /
-        "figures" / f"{csv_path.stem}_norm.png"
+        Path(__file__).resolve().parent.parent / "figures" / f"{csv_path.stem}_norm.png"
     )
     plt.savefig(fname, dpi=500)
     plt.show()
@@ -415,9 +413,10 @@ def plot_mesh(csv_path: Path, gh: np.ndarray | list | float) -> None:
 
 if __name__ == "__main__":
     # file = Path(r"./data/2026-03-19_simulation_results_1.csv")
-    file = Path(r"./data/2026-03-25_simulation_results_2.csv")
-    file = Path(r"./data/2026-04-06_simulation_results_0.csv")
+    # file = Path(r"./data/2026-03-25_simulation_results_2.csv")
+    # file = Path(r"./data/2026-04-06_simulation_results_0.csv") #Current
 
+    file = Path(r"./data/2026-04-08_simulation_results_0.csv")
     # plot_mesh(file, 41)
     # plot_simulation_results_slice_norm(file, 41)
     plot_simulation_results_slice(file, 41)

@@ -36,7 +36,11 @@ def sidewall_roughness(
 
 
 def generate_correlated_noise(
-    n_points: int, rms: float, correlation_length: float, pixel_size: float
+    n_points: int,
+    rms: float,
+    correlation_length: float,
+    pixel_size: float,
+    alpha: float = 1,
 ) -> np.ndarray:
     """
     Generates correlated noise using a Gaussian filter.
@@ -55,13 +59,15 @@ def generate_correlated_noise(
         return np.random.normal(0, rms, n_points)
 
     rng = np.random.default_rng()
-    x = np.arange(-int(np.ceil(correlation_length)), int(np.ceil(correlation_length)) + 1)
+    x = np.arange(
+        -int(np.ceil(correlation_length)), int(np.ceil(correlation_length)) + 1
+    )
     dist = np.sqrt(x**2)
 
     # Avoid division by zero if correlation_length is extremely small,
     # though the check above handles <= 0.
-    filter_kernel = np.exp(-(dist**2) / (2 * correlation_length))
-
+    # filter_kernel = np.exp(-(dist**2) / (2 * correlation_length))
+    filter_kernel = np.exp(-(((dist) / (correlation_length)) ** (2 * alpha)))
     noise = rng.standard_normal(n_points)
 
     noise = scipy.signal.fftconvolve(noise, filter_kernel, mode="same")
@@ -179,9 +185,7 @@ def apply_roughness(
         # This optimization reduces connected-component processing time by ~2.5x
         # while preserving exact 8-connectivity island detection.
         structure = generate_binary_structure(epgrid.ndim, 2)
-        imglabeled, island_count = label(
-            epgrid.real != 1, structure=structure
-        )
+        imglabeled, island_count = label(epgrid.real != 1, structure=structure)
         if island_count > 1:
             # Ignore background 0, find the label with the most pixels
             counts = np.bincount(imglabeled.ravel())

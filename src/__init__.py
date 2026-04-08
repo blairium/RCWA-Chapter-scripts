@@ -1,4 +1,4 @@
-from data import get_optical_constants
+from data import get_optical_constants, find_nearest
 from plotting import plot_grating_schematic
 from RCWA import calculate_first_order_transmission
 from Roughness import apply_roughness, sidewall_roughness
