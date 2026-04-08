@@ -41,7 +41,16 @@ class SimulationParams(NamedTuple):
 def simulation_task(
     params: SimulationParams,
 ) -> tuple[
-    str, float, float, float, float, float | None, str | None, float | None, float, float
+    str,
+    float,
+    float,
+    float,
+    float,
+    float | None,
+    str | None,
+    float | None,
+    float,
+    float,
 ]:
     """
     Worker function to run a single simulation.
@@ -55,7 +64,7 @@ def simulation_task(
     """
     intensity = 0
     retries = 0
-    while intensity == 0 and retries < 5:
+    while intensity == 0 and retries < 5 and (params.duty_cycle != 0):
         retries += 1
         intensity = calculate_first_order_transmission(
             height=params.height,
@@ -70,7 +79,7 @@ def simulation_task(
             # Default values for other parameters are used here.
             # If needed, these could be added to SimulationParams.
         )
-        if intensity == 0:
+        if (intensity == 0) and (params.duty_cycle != 0):
             print(
                 f"Material; {params.material}, sidewall roughness: {params.sidewall_roughness}, surface roughness: {params.surface_roughness} for wavelegnth: {params.wavelength} gives an intensity of zero!"
             )
@@ -126,8 +135,7 @@ def run_simulations(
 
     progress = Progress(
         TextColumn("[progress.description]{task.description}"),
-        SpinnerColumn(spinner_name="monkey",
-                      finished_text="Calculations Complete 🚀"),
+        SpinnerColumn(spinner_name="monkey", finished_text="Calculations Complete 🚀"),
         BarColumn(),
         TaskProgressColumn(),
         TimeRemainingColumn(),
@@ -163,8 +171,9 @@ def run_simulations(
     total_sims = len(combinations)
     pprint(f"Starting {total_sims} simulations...")
 
-    results: list[tuple[str, float, float, float,
-                        float, float, str, float, float, float]] = []
+    results: list[
+        tuple[str, float, float, float, float, float, str, float, float, float]
+    ] = []
 
     with progress:
         task_id = progress.add_task(
@@ -213,16 +222,16 @@ if __name__ == "__main__":
     # periods = np.arange(40, 41, 40)
 
     # Define parameter ranges for the simulation
-    heights = np.arange(1, 501, 10)
+    heights = np.linspace(1, 2001, 50)
     sidewall_roughness_values = np.array([0])
     surface_roughness_values = np.array([0])
-    wavelengths = np.array([6.7])
+    wavelengths = np.array([4.23])
     # periods = np.arange(40, 81, 20)
     membrane = np.array([0])
     m_height = np.array([0])
-    periods = np.array([500])
-    duty_cycles = np.linspace(0, 1, 21)
-    materials = ['diamond']  # ["NiCr", "Ni", "W"]  # , "SiO2", "C5H8O2"]
+    periods = np.array([0])
+    duty_cycles = np.linspace(0, 1, 50)
+    materials = ["Ni"]  # ["NiCr", "Ni", "W"]  # , "SiO2", "C5H8O2"]
     num_repeats = 1  # 25
 
     pprint(f"{multiprocessing.cpu_count()} processors available")
@@ -269,5 +278,4 @@ if __name__ == "__main__":
 
     df.write_csv(output_path)
     pprint(f"Results saved to {output_path}")
-    pprint(
-        f"Total execution time: {timedelta(seconds=(time.time() - start_time))}")
+    pprint(f"Total execution time: {timedelta(seconds=(time.time() - start_time))}")
