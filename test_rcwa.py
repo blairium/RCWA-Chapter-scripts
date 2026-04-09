@@ -1,10 +1,8 @@
 import sys
 import os
-sys.path.insert(0, os.path.abspath('src'))
-from RCWA import calculate_first_order_transmission
-
 import numpy as np
-from Roughness import apply_roughness
+from src.RCWA import calculate_first_order_transmission
+from src.Roughness import apply_roughness
 
 def test_isolated_island_removal():
     """
