@@ -203,6 +203,7 @@ def calculate_first_order_transmission(
     period: float | None = None,
     sidewall_roughness: float = 0.0,
     surface_roughness: float = 0.0,
+    correlation_length: float = 100.0,
     nG: int = 51,
     theta: float = 0.0,
     phi: float = 0.0,

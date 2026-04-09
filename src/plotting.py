@@ -19,13 +19,28 @@ plt.rcParams.update(
 )
 
 colours = {
-    "Ni": "#361338",
+    "Ni": "#65845d",
     "W": "#735704",
+    "Cu": "#652211",
+    "NiFe": "#dbd3ff",
+    "Fe": "#E08D79",
+    "Cr": "#361338",
     "NiCr": "#7eaeb9",
     "SiO2": "#dbd3ff",
     "C5H8O2": "#702c06",
 }
-names = {"Ni": "Ni", "W": "W", "NiCr": "NiCr", "SiO2": "HSQ", "C5H8O2": "PMMA"}
+
+
+def names(name: str) -> str:
+    ndict = {
+        "NiCr": "NiCr",
+        "SiO2": "HSQ",
+        "C5H8O2": "PMMA",
+    }
+    if name in ndict.keys():
+        return ndict[name]
+    else:
+        return name
 
 
 def plot_grating_schematic(
@@ -252,7 +267,7 @@ def plot_simulation_results_slice(csv_path: str | Path, gh: np.ndarray | list) -
                 intensity_err = []
                 for r in roughnesses:
                     data = grouped.filter(pl.col("roughness") == r).sort("height")
-                    grouped.filter(pl.col("roughness") == 0).sort("height")
+                    ideal = grouped.filter(pl.col("roughness") == 0).sort("height")
 
                     # If std_intensity is null (e.g. only 1 run), fill with 0
                     mean_intensity = data["mean_intensity"]
@@ -350,15 +365,16 @@ def plot_simulation_result_mat(
         for i, mat in enumerate(params["material"]):
             data = subset.filter(pl.col("material") == mat).sort("height")
             # data = data.filter((pl.col("height") < 60) & (pl.col("height") > 20))
-            ax.scatter(
+            ax.plot(
                 data["height"],
                 data["intensity"],
-                label=f"{names[mat]}",
+                label=f"{names(mat)}",
                 marker="o",
                 # linestyles="none",
-                s=20,
-                edgecolor=colours[mat],
-                facecolor="none",
+                # s=20,
+                color=colours[mat],
+                # facecolor="none",
+                alpha=0.75 if len(mat) < 3 else 0.25,
             )
         # ax.set_xlim(20, 60)
         ax.set_xlabel("Grating Thickness [nm]")
@@ -367,7 +383,7 @@ def plot_simulation_result_mat(
         if topk or mats:
             ax.legend()
         add_subfig_label(ax, labeler.next())
-        add_subfig_label(ax, f"{r'$\lambda=$'}{wl} nm", align="right")
+        add_subfig_label(ax, f"{r'$\lambda=$'}{wl} nm", align="right", brackets=False)
     plt.tight_layout()
     fig_dir = Path(__file__).resolve().parent.parent / "figures"
     fig_dir.mkdir(exist_ok=True)
@@ -659,9 +675,9 @@ def sort_df(
 
 if __name__ == "__main__":
     script_dir = Path(__file__).resolve().parent.parent
-    file = "./data/2026-03-26_simulation_results_0.csv"
-    braig = script_dir / "data" / "2026-04-06_simulation_results_2.csv"
-    plot_braig(braig)
+    file = "./data/2026-04-09_simulation_results_0.csv"
+    # braig = script_dir / "data" / "2026-04-06_simulation_results_2.csv"
+    # plot_braig(braig)
     # plot_simulation_result_mem(
     #     "./data/2026-03-19_simulation_results_0.csv",
     #     "./data/2026-03-19_simulation_results_Si3N4_membrane_0.csv",
@@ -672,5 +688,9 @@ if __name__ == "__main__":
     #    file, [4.23, 6.7]
     # )
     # sort_df(file, [4.23, 6.7])
-    # plot_simulation_result_mat(file, [4.23, 6.7], )
+    plot_simulation_result_mat(
+        file,
+        [4.23, 6.7],
+        mats=["Ni", "NiCr", "Cu", "Fe", "NiFe", "W", "Cr"],  #
+    )
     # plot_simulation_results("./data/simulation_results.csv")
