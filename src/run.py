@@ -6,7 +6,6 @@ os.environ["OPENBLAS_NUM_THREADS"] = "1"
 os.environ["MKL_NUM_THREADS"] = "1"
 
 import itertools
-import inspect
 import multiprocessing
 import pathlib
 import time
@@ -14,6 +13,7 @@ from typing import NamedTuple
 from datetime import datetime, timedelta
 import numpy as np
 import polars as pl
+
 try:
     from .data import materials
     from .RCWA import calculate_first_order_transmission
@@ -133,8 +133,7 @@ def run_simulations(
 
     progress = Progress(
         TextColumn("[progress.description]{task.description}"),
-        SpinnerColumn(spinner_name="monkey",
-                      finished_text="Calculations Complete 🚀"),
+        SpinnerColumn(spinner_name="monkey", finished_text="Calculations Complete 🚀"),
         BarColumn(),
         TaskProgressColumn(),
         TimeRemainingColumn(),
@@ -169,8 +168,7 @@ def run_simulations(
     total_sims = len(combinations)
     pprint(f"Starting {total_sims} simulations...")
 
-    results: list[tuple[str, float, float, float,
-                        float, float, str, float, float]] = []
+    results: list[tuple[str, float, float, float, float, float, str, float, float]] = []
 
     with progress:
         task_id = progress.add_task(
@@ -279,5 +277,4 @@ if __name__ == "__main__":
 
     df.write_csv(output_path)
     pprint(f"Results saved to {output_path}")
-    pprint(
-        f"Total execution time: {timedelta(seconds=(time.time() - start_time))}")
+    pprint(f"Total execution time: {timedelta(seconds=(time.time() - start_time))}")

@@ -3,9 +3,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 from colormaps.cmaps import Cmaps
 import polars as pl
-from rich.pretty import pprint
 from thesistools.plotting import add_subfig_label, panel_labeller
-from plotting import plot_grating_schematic, colours
+from plotting import colours
 from data import find_nearest
 from uncertainties import unumpy
 
@@ -126,8 +125,8 @@ def plot_simulation_results_slice(
         sharey=True,
         # layout="constrained",
     )
-    print(f" Material & Wavelength [nm] & Roughness [nm] & Intensity loss [\%]")
-    print(f"  &  & Sidewall & Surface & Both")
+    print(" Material & Wavelength [nm] & Roughness [nm] & Intensity loss [\%]")
+    print("  &  & Sidewall & Surface & Both")
     for j, (ax, w) in enumerate(zip(axes.flatten(), unique_vals["wavelength"])):
         for i, mat in enumerate(sorted(unique_vals["material"], key=len)):
             # for j, (sr,swr) in enumerate(zip(unique_vals['surface_roughness'],unique_vals['sidewall_roughness'])):
@@ -374,7 +373,7 @@ def plot_mesh(csv_path: Path, gh: np.ndarray | list | float) -> None:
     if gh == h:
         print(f"{gh} not found, using nearest value: {h} instead.")
 
-    labeller = panel_labeller()
+    panel_labeller()
     # colours = Cmaps().glasgow
     fig, axes = plt.subplots(
         len(unique_vals["material"]),

@@ -1,4 +1,4 @@
-from tools import grating2wafer, wafer2grating, dose_at_wafer
+from tools import CoordinateUtils, LithographyDoseCalculator
 from thesistools.plotting import panel_labeller, add_subfig_label
 from pathlib import Path
 from uncertainties import ufloat, unumpy
@@ -10,28 +10,24 @@ from plot_roughness_figs import find_nearest, group_roughness
 
 
 def get_intensity_wafer(subset, unique_vals, w, roughness: str):
-    if roughness == 'both':
+    if roughness == "both":
         intensity, intensity_err = group_roughness(
             subset, unique_vals, "surface_roughness", "sidewall_roughness"
         )
     else:
-        intensity, intensity_err = group_roughness(
-            subset, unique_vals, roughness
-        )
+        intensity, intensity_err = group_roughness(subset, unique_vals, roughness)
     intensity_unc = unumpy.uarray(intensity, intensity_err)
-    return dose_at_wafer(
+    calc = LithographyDoseCalculator(n=4)
+    return calc.dose_at_wafer(
         intensity_unc,
         50,
-        'Si3N4',
+        "Si3N4",
         293 if w == 4.23 else 185,
-        4,
         ufloat(36.5, 1.7),
     )
 
 
-def print_roughness_table(
-    csv_path: Path, gh: np.ndarray | list | float
-) -> None:
+def print_roughness_table(csv_path: Path, gh: np.ndarray | list | float) -> None:
     """
     Plots simulation results focused on specific grating heights.
 
@@ -61,11 +57,8 @@ def print_roughness_table(
         # for j, (sr,swr) in enumerate(zip(unique_vals['surface_roughness'],unique_vals['sidewall_roughness'])):
         # Filter for specific wavelength and period
 
-        subset = df.filter(
-            (pl.col("wavelength") == w) & (pl.col("material") == mat)
-        )
-        dose_wafer_both = get_intensity_wafer(
-            subset, unique_vals, w, 'both')
+        subset = df.filter((pl.col("wavelength") == w) & (pl.col("material") == mat))
+        dose_wafer_both = get_intensity_wafer(subset, unique_vals, w, "both")
 
         # dose_wafer_surf = get_intensity_wafer(subset, unique_vals, w,'surface_roughness')
 
@@ -74,9 +67,10 @@ def print_roughness_table(
         for j, r in enumerate(unique_vals["sidewall_roughness"]):
             if r in [0, 2, 4]:
                 print(
-                    f' {mat} & {r}& {dose_wafer_both[j]} & {112/dose_wafer_both[j]}& {(ufloat(401, 22)
-                                                                                       * 1e3
-                                                                                       / dose_wafer_both[j]) / 60} {r'\\'}')
+                    f" {mat} & {r}& {dose_wafer_both[j]} & {112 / dose_wafer_both[j]}& {
+                        (ufloat(401, 22) * 1e3 / dose_wafer_both[j]) / 60
+                    } {r'\\'}"
+                )
 
 
 def plot_4g(
@@ -105,14 +99,13 @@ def plot_4g(
         subset = df.filter((pl.col("wavelength") == wl))
         for i, mat in enumerate(params["material"]):
             data = subset.filter(pl.col("material") == mat).sort("height")
-            data = data.filter((pl.col("height") < 60) &
-                               (pl.col("height") > 20))
-            DE_wafer = dose_at_wafer(
+            data = data.filter((pl.col("height") < 60) & (pl.col("height") > 20))
+            calc = LithographyDoseCalculator(n=4)
+            DE_wafer = calc.dose_at_wafer(
                 data["intensity"],
                 50,
                 "Si3N4",
                 293 if wl == 4.23 else 185,
-                4,
                 1,
             )
             ax.scatter(
@@ -133,7 +126,9 @@ def plot_4g(
         add_subfig_label(ax, labeler.next())
         add_subfig_label(ax, f"{r'$\lambda=$'}{wl} nm", align="right")
         secax = ax.secondary_xaxis(
-            "top", functions=(grating2wafer, wafer2grating))
+            "top",
+            functions=(CoordinateUtils.grating2wafer, CoordinateUtils.wafer2grating),
+        )
         secax.set_xlabel("Wafer HP [nm]")
     axes[0].set_ylabel("Relative Fringe Intensity at Aerial Image")
     plt.tight_layout()
