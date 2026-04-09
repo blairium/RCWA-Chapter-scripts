@@ -1,11 +1,8 @@
-from periodictable.density import density
 from periodictable.xsf import index_of_refraction
 import pathlib
 import functools
 import numpy as np
 from periodictable import core, elements, formulas
-from rich.pretty import pprint
-from scipy.constants import Avogadro
 import math
 
 script_dir: pathlib.Path = pathlib.Path(__file__).resolve().parent
@@ -40,7 +37,7 @@ densities: dict[str, float] = {
     "C5H8O2": 1.18,  # PMMA https://www.chemicalbook.com/ChemicalProductProperty_EN_CB1221699.htm
     "HSiO": 1.84,  # HSQ https://iopscience-iop-org.ez.library.latrobe.edu.au/article/10.1143/JJAP.18.1931/pdf,
     "Si3N4": 3.18,  # https://www.steeldata.info/semi/demo/help/compounds/120.html
-    'C': 3.3  # Braig paper for UNCD
+    "C": 3.3,  # Braig paper for UNCD
 }
 
 for key, value in densities.items():
@@ -82,8 +79,7 @@ def get_optical_constants(
         density = materials[compound].density
 
     wavelength_angstrom = wavelength * 1e1  # Convert to Angstrom
-    nk = index_of_refraction(compound, density=density,
-                             wavelength=wavelength_angstrom)
+    nk = index_of_refraction(compound, density=density, wavelength=wavelength_angstrom)
     return nk.real + abs(nk.imag) * 1j
 
 
