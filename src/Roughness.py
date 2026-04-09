@@ -208,7 +208,11 @@ class GratingRoughnessApplier:
 
             x_idx = np.arange(Nx)[:, None]
             mask = (x_idx >= new_boundary_x1) & (x_idx < new_boundary_x2)
-            epgrid[:] = np.where(mask, ni_sq_val, vac_sq_val)
+
+            # Feynman Optimization: Replacing np.where with boolean masking
+            # and scalar assignment eliminates expensive intermediate array allocations
+            np.copyto(epgrid, vac_sq_val)
+            epgrid[mask] = ni_sq_val
 
         # Surface Roughness
         if surface_roughness > 0:
