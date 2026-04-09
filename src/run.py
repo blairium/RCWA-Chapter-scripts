@@ -203,16 +203,24 @@ if __name__ == "__main__":
     # periods = np.arange(40, 41, 40)
 
     # Define parameter ranges for the simulation
-    heights = np.array([40])
-    sidewall_roughness_values = np.arange(0, 5.1, 1)
-    surface_roughness_values = np.arange(0, 5.1, 1)
+    heights = np.arange(20, 61, 1)  # np.array([40])
+    sidewall_roughness_values = np.array([0])  # np.arange(0, 5.1, 1)
+    surface_roughness_values = np.array([0])  # np.arange(0, 5.1, 1)
     wavelengths = np.array([4.23, 6.7])  # , 6.7])
     # periods = np.arange(40, 81, 20)
     membrane = np.array([0])
     m_height = np.array([0])
     periods = np.array([0])
-    materials = ["NiCr", "Ni", "W"]  # , "SiO2", "C5H8O2"]
-    num_repeats = 25
+    materials = [
+        "Ni",
+        "NiCr",
+        "Cu",
+        "Fe",
+        "NiFe",
+        "W",
+        "Cr",
+    ]  # ["NiCr", "Ni", "W"]  # , "SiO2", "C5H8O2"]
+    num_repeats = 1
 
     pprint(f"{multiprocessing.cpu_count()} processors available")
     pprint("Running simulations with:")

@@ -20,13 +20,28 @@ plt.rcParams.update(
 )
 
 colours = {
-    "Ni": "#361338",
+    "Ni": "#65845d",
     "W": "#735704",
+    "Cu": "#652211",
+    "NiFe": "#dbd3ff",
+    "Fe": "#E08D79",
+    "Cr": "#361338",
     "NiCr": "#7eaeb9",
     "SiO2": "#dbd3ff",
     "C5H8O2": "#702c06",
 }
-names = {"Ni": "Ni", "W": "W", "NiCr": "NiCr", "SiO2": "HSQ", "C5H8O2": "PMMA"}
+
+
+def names(name: str) -> str:
+    ndict = {
+        "NiCr": "NiCr",
+        "SiO2": "HSQ",
+        "C5H8O2": "PMMA",
+    }
+    if name in ndict.keys():
+        return ndict[name]
+    else:
+        return name
 
 
 def plot_grating_schematic(
@@ -117,8 +132,7 @@ def plot_simulation_results(csv_path: str | Path) -> None:
 
     plt.xlabel("Height (nm)")
     plt.ylabel("Mean Intensity")
-    plt.title(
-        f"Diffraction Efficiency vs Height\n(Wavelength={w} nm, Period={p} nm)")
+    plt.title(f"Diffraction Efficiency vs Height\n(Wavelength={w} nm, Period={p} nm)")
     plt.legend()
     plt.tight_layout()
     plt.show()
@@ -155,8 +169,7 @@ def plot_simulation_results_all(csv_path: str | Path) -> None:
     for i, w in enumerate(wavelengths):
         for j, p in enumerate(periods):
             # Filter for specific wavelength and period
-            subset = df.filter((pl.col("wavelength") == w)
-                               & (pl.col("period") == p))
+            subset = df.filter((pl.col("wavelength") == w) & (pl.col("period") == p))
 
             # Group by height and roughness to calculate mean and std dev
             # We group by 'height' and 'roughness' (and keep 'wavelength' and 'period' which are constant here)
@@ -254,10 +267,8 @@ def plot_simulation_results_slice(csv_path: str | Path, gh: np.ndarray | list) -
                 intensity = []
                 intensity_err = []
                 for r in roughnesses:
-                    data = grouped.filter(
-                        pl.col("roughness") == r).sort("height")
-                    ideal = grouped.filter(
-                        pl.col("roughness") == 0).sort("height")
+                    data = grouped.filter(pl.col("roughness") == r).sort("height")
+                    ideal = grouped.filter(pl.col("roughness") == 0).sort("height")
 
                     # If std_intensity is null (e.g. only 1 run), fill with 0
                     mean_intensity = data["mean_intensity"]
@@ -344,8 +355,7 @@ def plot_simulation_result_mat(
     if topk:
         sub = df.filter((pl.col("wavelength").is_in(wavelength)))
         sub = sub.filter((pl.col("height").is_in([40, 41])))
-        sub = sub.select(pl.all().top_k_by(
-            "intensity", topk * len(wavelength)))
+        sub = sub.select(pl.all().top_k_by("intensity", topk * len(wavelength)))
         params["material"] = get_params(sub)["material"]
 
     if mats:
@@ -356,15 +366,16 @@ def plot_simulation_result_mat(
         for i, mat in enumerate(params["material"]):
             data = subset.filter(pl.col("material") == mat).sort("height")
             # data = data.filter((pl.col("height") < 60) & (pl.col("height") > 20))
-            ax.scatter(
+            ax.plot(
                 data["height"],
                 data["intensity"],
-                label=f"{names[mat]}",
+                label=f"{names(mat)}",
                 marker="o",
                 # linestyles="none",
-                s=20,
-                edgecolor=colours[mat],
-                facecolor="none",
+                # s=20,
+                color=colours[mat],
+                # facecolor="none",
+                alpha=0.75 if len(mat) < 3 else 0.25,
             )
         # ax.set_xlim(20, 60)
         ax.set_xlabel("Grating Thickness [nm]")
@@ -373,7 +384,7 @@ def plot_simulation_result_mat(
         if topk or mats:
             ax.legend()
         add_subfig_label(ax, labeler.next())
-        add_subfig_label(ax, f"{r'$\lambda=$'}{wl} nm", align="right")
+        add_subfig_label(ax, f"{r'$\lambda=$'}{wl} nm", align="right", brackets=False)
     plt.tight_layout()
     fig_dir = Path(__file__).resolve().parent.parent / "figures"
     fig_dir.mkdir(exist_ok=True)
@@ -410,23 +421,25 @@ def plot_braig(
     params = get_params(df)
 
     fig, ax = plt.subplots()
-    de_braig = np.array([20.7, 24.2, 26.5, 27.7, 28.3,
-                         28.6, 28.4, 28.0, 27.3, 26.3, 25.1])/100
-    wl_braig = np.arange(5, 7.51, .25)
+    de_braig = (
+        np.array([20.7, 24.2, 26.5, 27.7, 28.3, 28.6, 28.4, 28.0, 27.3, 26.3, 25.1])
+        / 100
+    )
+    wl_braig = np.arange(5, 7.51, 0.25)
     # colours = Cmaps().glasgow.discrete(6 if mats else len(params["material"]))
 
     data = df.sort("height")
     # data = data.filter((pl.col("height") < 60) & (pl.col("height") > 20))
-    ax.scatter(wl_braig, de_braig, marker='s', s=20, label='Braig et al.')
+    ax.scatter(wl_braig, de_braig, marker="s", s=20, label="Braig et al.")
     ax.scatter(
         data["wavelength"],
         data["intensity"],
         marker="o",
-        label='RCWA',
+        label="RCWA",
         # linestyles="none",
         s=20,
     )
-    ax.axvline(4.3, 0, 1, linestyle='dashed', label='Carbon K-Edge')
+    ax.axvline(4.3, 0, 1, linestyle="dashed", label="Carbon K-Edge")
     # ax.set_xlim(20, 60)
     ax.set_xlabel("Wavelength [nm]")
     ax.set_ylabel("First-Order Diffraction Efficiency")
@@ -434,10 +447,7 @@ def plot_braig(
     plt.tight_layout()
     fig_dir = Path(__file__).resolve().parent.parent / "figures"
     fig_dir.mkdir(exist_ok=True)
-    fname = (
-        fig_dir
-        / f"de_vs_wl.pdf"
-    )
+    fname = fig_dir / f"de_vs_wl.pdf"
     plt.savefig(fname)
     plt.show()
 
@@ -485,8 +495,7 @@ def plot_simulation_result_mem(
                 pass
             else:
                 data = subset.filter(pl.col("material") == mat).sort("height")
-                mem_data = mem_subset.filter(
-                    pl.col("material") == mat).sort("height")
+                mem_data = mem_subset.filter(pl.col("material") == mat).sort("height")
                 # data = data.filter((pl.col("height") < 60) & (pl.col("height") > 20))
                 if mat in ["Cu", "Fe", "NiFe"]:
                     pass
@@ -594,8 +603,7 @@ def plot_simulation_result_aspect(
     for ax, wl in zip(axes.flatten(), wavelength):
         subset = df.filter((pl.col("wavelength") == wl))
 
-        colours = Cmaps().glasgow.discrete(
-            6 if mats else len(params["material"]))
+        colours = Cmaps().glasgow.discrete(6 if mats else len(params["material"]))
         for i, mat in enumerate(params["material"]):
             data = subset.filter(pl.col("material") == mat).sort("height")
 
@@ -660,8 +668,7 @@ def sort_df(
 
     for wl in wavelength:
         subset = df.filter(
-            (pl.col("wavelength") == wl) & (
-                pl.col("height").is_in([39.40, 41]))
+            (pl.col("wavelength") == wl) & (pl.col("height").is_in([39.40, 41]))
         )
 
         pprint(subset.sort("intensity"))
@@ -669,9 +676,9 @@ def sort_df(
 
 if __name__ == "__main__":
     script_dir = Path(__file__).resolve().parent.parent
-    file = "./data/2026-03-26_simulation_results_0.csv"
-    braig = script_dir / "data" / "2026-04-06_simulation_results_2.csv"
-    plot_braig(braig)
+    file = "./data/2026-04-09_simulation_results_0.csv"
+    # braig = script_dir / "data" / "2026-04-06_simulation_results_2.csv"
+    # plot_braig(braig)
     # plot_simulation_result_mem(
     #     "./data/2026-03-19_simulation_results_0.csv",
     #     "./data/2026-03-19_simulation_results_Si3N4_membrane_0.csv",
@@ -682,5 +689,9 @@ if __name__ == "__main__":
     #    file, [4.23, 6.7]
     # )
     # sort_df(file, [4.23, 6.7])
-    # plot_simulation_result_mat(file, [4.23, 6.7], )
+    plot_simulation_result_mat(
+        file,
+        [4.23, 6.7],
+        mats=["Ni", "NiCr", "Cu", "Fe", "NiFe", "W", "Cr"],  #
+    )
     # plot_simulation_results("./data/simulation_results.csv")
