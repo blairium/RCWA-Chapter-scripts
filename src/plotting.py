@@ -267,7 +267,6 @@ def plot_simulation_results_slice(csv_path: str | Path, gh: np.ndarray | list) -
                 intensity_err = []
                 for r in roughnesses:
                     data = grouped.filter(pl.col("roughness") == r).sort("height")
-                    ideal = grouped.filter(pl.col("roughness") == 0).sort("height")
 
                     # If std_intensity is null (e.g. only 1 run), fill with 0
                     mean_intensity = data["mean_intensity"]

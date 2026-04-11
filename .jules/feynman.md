@@ -25,3 +25,7 @@
 ## 2026-04-08 - [Infinite Loops in Deterministic Computations]
 **Learning:** Repeating deterministic mathematical functions in a `while` loop to wait for a "successful" non-zero outcome causes permanent execution lockups when physical parameter inputs inherently produce exactly zero.
 **Action:** When calculating scientific outputs that might validly return zero (such as transmission through an opaque material or mathematically null diffraction orders), always include a strict maximum retry limit in the conditional loop to prevent infinite blocking.
+
+## 2026-04-09 - [Massive Memory Overhead with np.where for Scalars]
+**Learning:** Applying scalar assignments conditionally to large grids using `np.where(mask, scalar1, scalar2)` creates an immense hidden bottleneck. `np.where` constructs intermediate array copies dynamically, leading to double memory allocation for every iteration.
+**Action:** Always pre-fill arrays using `np.copyto(array, background_scalar)` followed by pure boolean slicing `array[mask] = foreground_scalar` to drastically lower memory usage and CPU cycle time without affecting outcome precision.
