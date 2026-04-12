@@ -233,7 +233,10 @@ class GratingRoughnessApplier:
 
             y_idx = np.arange(Ny)[None, :]
             mask_surf = y_idx >= new_boundary_y1[:, None]
-            epgrid[x_slice, :][mask_surf] = vac_sq_val
+
+            # Feynman Optimization: Use np.copyto on a slice to avoid chained boolean indexing
+            epgrid_slice = epgrid[x_slice, :]
+            np.copyto(epgrid_slice, vac_sq_val, where=mask_surf)
 
         # Cleanup isolated regions if both roughnesses are applied
         if (surface_roughness > 0) and (sidewall_roughness > 0):
