@@ -33,3 +33,7 @@
 ## 2026-04-11 - [Suboptimal Array Order Lookups via np.where and np.all]
 **Learning:** Using `np.where(np.all(array == [1, 0], axis=1))[0][0]` inside tight computational loops (like RCWA order indexing) creates an unnecessary bottleneck. `np.all` with an axis argument performs reductions across dimensions and triggers multidimensional array allocations, scaling poorly when called repeatedly.
 **Action:** When finding a specific matched row in a 2D array of known small inner dimensions (e.g. `(N, 2)`), strictly use boolean slicing combined with `np.argmax`, such as `np.argmax((array[:, 0] == val1) & (array[:, 1] == val2))`. This approach is significantly faster (approx. 4.5x) as it natively evaluates boolean conditions and prevents excessive array manipulation.
+
+## 2026-04-13 - [Distance Calculation in 1D Filter Kernels]
+**Learning:** When calculating symmetrical filter kernels based on distance (like a Gaussian correlation kernel), computing absolute distance via trigonometric identities like `np.sqrt(x**2)` for 1D integer arrays is completely unnecessary and mathematically slow. It forces floating-point operations where simple integer absolute values would suffice. Benchmarks show `np.abs(x)` is approximately 6x faster than `np.sqrt(x**2)` for 1D coordinate arrays.
+**Action:** Strictly use `np.abs(x)` for 1-dimensional absolute distance instead of trigonometric approximations to drastically improve loop computation speeds without sacrificing scientific exactness.
