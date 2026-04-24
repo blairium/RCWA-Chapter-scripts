@@ -307,18 +307,6 @@ def sidewall_roughness(
     return RoughnessModel.sidewall_roughness(sigma, r1, r2, taux, tauz)
 
 
-def ban(
-    rms: float,
-    x1: np.ndarray,
-    x2: np.ndarray,
-    y1: np.ndarray,
-    y2: np.ndarray,
-    corr_x: float,
-    corr_y: float,
-) -> np.ndarray:
-    return RoughnessModel.ban(rms, x1, x2, y1, y2, corr_x, corr_y)
-
-
 def autocorrelation(
     rms: float, z_dist: float, corr_len: float, roughness_index: float
 ) -> float:
