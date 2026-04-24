@@ -34,9 +34,10 @@ class RoughnessModel:
         -------
             float: Roughness correlation value.
         """
-        return (sigma**2) * np.exp(
-            -np.abs(r1[0] - r2[0] ** 2) / (taux**2)
-            + np.abs(r1[1] - r2[1] ** 2) / (tauz**2)
+        dx = r1[0] - r2[0]
+        dz = r1[1] - r2[1]
+        return (sigma * sigma) * np.exp(
+            -(dx * dx) / (taux * taux) - (dz * dz) / (tauz * tauz)
         )
 
     @staticmethod
@@ -65,9 +66,9 @@ class RoughnessModel:
         Returns:
             np.ndarray: The calculated correlation value.
         """
-        return rms**2 * np.exp(
-            -((np.abs(x1 - x2) ** 2) / (corr_x**2))
-            + ((np.abs(y1 - y2) ** 2) / corr_y**2)
+        return (rms * rms) * np.exp(
+            -(np.square(x1 - x2) / (corr_x * corr_x))
+            - (np.square(y1 - y2) / (corr_y * corr_y))
         )
 
     @staticmethod
