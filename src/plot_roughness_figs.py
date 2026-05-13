@@ -41,13 +41,25 @@ def group_roughness(
     )
     intensity = []
     intensity_err = []
+
+    # Feynman Optimization: Use partition_by outside the loop to avoid O(N^2) filtering overhead.
+    # We can then fetch pre-filtered data chunks in O(1) time using tuple keys.
+    partition_keys = [key1, key2] if key2 else [key1]
+    parts = grouped.partition_by(partition_keys, as_dict=True)
+
     for r in unique_vals[key1]:
         if key2:
-            data = grouped.filter((pl.col(key1) == r) & (pl.col(key2) == r)).sort(
-                "height"
-            )
+            dict_key = (r, r)
         else:
-            data = grouped.filter((pl.col(key1) == r)).sort("height")
+            # Polars partition_by with a single column may return scalar keys or tuple keys depending on the version.
+            dict_key = (r,) if (r,) in parts else r
+
+        if dict_key in parts:
+            data = parts[dict_key].sort("height")
+        else:
+            # Create an empty DataFrame with the expected schema so missing data behaves identically
+            # (i.e. correctly raises IndexError on .to_numpy()[0])
+            data = pl.DataFrame(schema=grouped.schema)
 
         # If std_intensity is null (e.g. only 1 run), fill with 0
         mean_intensity = data["mean_intensity"]
@@ -70,8 +82,17 @@ def group_roughness3d(subset: pl.DataFrame, unique_vals: dict, key1: str, key2):
 
     intensity = np.zeros((len(unique_vals[key1]), len(unique_vals[key2])))
 
+    # Feynman Optimization: Use partition_by outside the loop to avoid O(N) filtering overhead.
+    parts = grouped.partition_by([key1], as_dict=True)
+
     for i, r in enumerate(unique_vals[key1]):
-        data = grouped.filter((pl.col(key1) == r)).sort("height")
+        # Polars partition_by with a single column may return scalar keys or tuple keys depending on the version.
+        dict_key = (r,) if (r,) in parts else r
+        if dict_key in parts:
+            data = parts[dict_key].sort("height")
+        else:
+            data = pl.DataFrame(schema=grouped.schema)
+
         # for j, r2 in enumerate(unique_vals[key2]):
         #     data = data.filter((pl.col(key2) == r2)).sort("height")
         #     # If std_intensity is null (e.g. only 1 run), fill with 0
