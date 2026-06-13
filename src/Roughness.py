@@ -34,9 +34,13 @@ class RoughnessModel:
         -------
             float: Roughness correlation value.
         """
-        return (sigma**2) * np.exp(
-            -np.abs(r1[0] - r2[0] ** 2) / (taux**2)
-            + np.abs(r1[1] - r2[1] ** 2) / (tauz**2)
+        # Feynman Optimization:
+        # 1. Corrected negative signs in the exponential function so correlation properly decays with distance in both dimensions
+        # 2. Replaced `np.abs(r1[0] - r2[0]**2)` with `((r1[0] - r2[0])**2)` to correctly map variables
+        # 3. Utilized direct multiplication for squares instead of generic power functions `**2` to optimize math operations inside tight loops
+        return (sigma * sigma) * np.exp(
+            -((r1[0] - r2[0])**2) / (taux * taux)
+            - ((r1[1] - r2[1])**2) / (tauz * tauz)
         )
 
     @staticmethod
@@ -65,9 +69,12 @@ class RoughnessModel:
         Returns:
             np.ndarray: The calculated correlation value.
         """
-        return rms**2 * np.exp(
-            -((np.abs(x1 - x2) ** 2) / (corr_x**2))
-            + ((np.abs(y1 - y2) ** 2) / corr_y**2)
+        # Feynman Optimization:
+        # 1. Added the missing negative sign to the `y` dimension to ensure correlation correctly decays.
+        # 2. Used direct multiplication for array squares to increase computation speed over `**2` function overhead.
+        return rms * rms * np.exp(
+            -((np.abs(x1 - x2) ** 2) / (corr_x * corr_x))
+            - ((np.abs(y1 - y2) ** 2) / (corr_y * corr_y))
         )
 
     @staticmethod
@@ -78,7 +85,7 @@ class RoughnessModel:
         Calculates the autocorrelation function.
         Reference: eq #1 in https://opg.optica.org/oe/fulltext.cfm?uri=oe-30-22-40413
         """
-        return rms**2 * np.exp(-((z_dist / corr_len) ** (2 * roughness_index)))
+        return rms * rms * np.exp(-((z_dist / corr_len) ** (2 * roughness_index)))
 
     @staticmethod
     def PSD(rms: float, corr_len: float, grating_thickness: float, j: int) -> float:
@@ -88,7 +95,7 @@ class RoughnessModel:
         """
         return (
             np.sqrt(np.pi)
-            * rms**2
+            * rms * rms
             * corr_len
             * np.exp(-((np.pi * (j / grating_thickness) * corr_len) ** 2))
         )

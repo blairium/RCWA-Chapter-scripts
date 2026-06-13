@@ -146,7 +146,7 @@ def plot_simulation_results_slice(
         sharey=True,
         # layout="constrained",
     )
-    print(" Material & Wavelength [nm] & Roughness [nm] & Intensity loss [\%]")
+    print(r" Material & Wavelength [nm] & Roughness [nm] & Intensity loss [\%]")
     print("  &  & Sidewall & Surface & Both")
     for j, (ax, w) in enumerate(zip(axes.flatten(), unique_vals["wavelength"])):
         for i, mat in enumerate(sorted(unique_vals["material"], key=len)):
