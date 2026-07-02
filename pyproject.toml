@@ -9,6 +9,7 @@ dependencies = [
     "grcwa>=0.1.2",
     "matplotlib>=3.10.8",
     "numpy>=2.4.4",
+    "ocdb>=0.2.1",
     "periodictable>=2.1.0",
     "polars>=1.39.3",
     "rich>=14.3.3",

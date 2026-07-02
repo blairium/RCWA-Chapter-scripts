@@ -171,7 +171,7 @@ class GratingRoughnessApplier:
         period: float,
         height: float,
         surface_roughness: float = 0.0,
-        correlation_length: float = 100.0,
+        correlation_length: float = 10.0,
     ) -> np.ndarray:
         """
         Applies surface and sidewall roughness to the grating structure using correlated noise.
@@ -210,8 +210,10 @@ class GratingRoughnessApplier:
 
             # Apply displacements using NumPy broadcasting for significant speedup
             # over element-wise Python loop traversal.
-            shift1 = displacement1.astype(int)
-            shift2 = displacement2.astype(int)
+            # Round (not truncate) to integer pixels so the realized RMS is not
+            # biased low; astype(int) truncates toward zero and shrinks small shifts.
+            shift1 = np.round(displacement1).astype(int)
+            shift2 = np.round(displacement2).astype(int)
 
             new_boundary_x1 = np.clip(original_boundary_x1 + shift1, 0, Nx - 1)
             new_boundary_x2 = np.clip(original_boundary_x2 + shift2, 0, Nx - 1)
@@ -236,8 +238,9 @@ class GratingRoughnessApplier:
             )
 
             # Apply displacements using fast 2D slicing arrays rather than looping
+            # Round (not truncate) to integer pixels to avoid biasing the RMS low.
             x_slice = slice(original_boundary_x1, original_boundary_x2 + 1)
-            shift1_surf = displacement1[x_slice].astype(int)
+            shift1_surf = np.round(displacement1[x_slice]).astype(int)
 
             new_boundary_y1 = np.clip(original_boundary_y1 + shift1_surf, 0, Ny - 1)
 
