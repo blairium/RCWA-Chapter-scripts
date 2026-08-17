@@ -27,6 +27,7 @@ with open(data_path, "r") as f:
 densities: dict[str, float] = {
     "Al2O3": 3.97,  # https://chemicalsafety.ilo.org/dyn/icsc/showcard.display?p_card_id=0351
     "NiCr": 8.3,  # https://bgh.de/media/b7/e3/e4/1710317240/24869_BGH_en_US.pdf
+    "Ni3Al": 7.44,
     "SiO2": 2.2,  # Crystalline silica https://pubchem.ncbi.nlm.nih.gov/source/hsdb/7168
     "TiO2": 4.17,  # https://pubchem.ncbi.nlm.nih.gov/source/hsdb/869
     "ITO": 7.14,  # https://mds.umicore.com/storage/eom/tfp/4.pdf
@@ -70,6 +71,7 @@ def get_optical_constants(
     -------
         complex: The complex refractive index.
     """
+
     compound = str(compound)
     if compound.upper() == "PMMA":
         compound = "C5H8O2"
@@ -77,7 +79,8 @@ def get_optical_constants(
         compound = "C"
     if compound in materials.keys():
         density = materials[compound].density
-
+    if compound.lower() == "ni3al":
+        density = 7.5
     wavelength_angstrom = wavelength * 1e1  # Convert to Angstrom
     nk = index_of_refraction(compound, density=density, wavelength=wavelength_angstrom)
     return nk.real + abs(nk.imag) * 1j
@@ -86,15 +89,16 @@ def get_optical_constants(
 if __name__ == "__main__":
     import matplotlib
 
-    print(matplotlib.matplotlib_fname())
-    # print((formulas.parse_formula("HSiO").molecular_mass / Avogadro) / (7e-24))
-    # print(Avogadro)
-    # with open("output.txt", "a") as f:
+    # print(matplotlib.matplotlib_fname())
+    # # print((formulas.parse_formula("HSiO").molecular_mass / Avogadro) / (7e-24))
+    # # print(Avogadro)
+    # # with open("output.txt", "a") as f:
     #     for mat in materials.keys():
-    #         string = f"{r'\ce{'}{mat}{r'}'}"
-    #         for wl in [4.23, 6.7, 13.5]:
-    #             string += f"  &   {get_optical_constants(mat, wl):.2}".replace(
-    #                 "j)", "i"
-    #             ).replace("(", "")
-    #         string += r"\\"
-    #         print(string, file=f)
+    string = f"{r'\ce{'}{'Ni3Al'}{r'}'}"
+    for wl in [4.23, 6.7, 13.5]:
+        string += f"  &   {get_optical_constants('Ni3Al', wl):.2}".replace(
+            "j)", "i"
+        ).replace("(", "")
+    string += r"\\"
+    # print(string, file=f)
+    print(string)

@@ -1,10 +1,11 @@
 from pathlib import Path
+from types import NoneType
 import numpy as np
 import matplotlib.pyplot as plt
 from colormaps.cmaps import Cmaps
 import polars as pl
 from thesistools.plotting import add_subfig_label, panel_labeller
-from plotting import colours
+from plotting import get_params, colours, names
 from data import find_nearest
 from uncertainties import unumpy
 
@@ -39,8 +40,8 @@ def group_roughness(
             pl.col("intensity").std().alias("std_intensity"),
         ]
     )
-    intensity = []
-    intensity_err = []
+    intensity = np.array([])
+    intensity_err = np.array([])
     for r in unique_vals[key1]:
         if key2:
             data = grouped.filter((pl.col(key1) == r) & (pl.col(key2) == r)).sort(
@@ -48,16 +49,19 @@ def group_roughness(
             )
         else:
             data = grouped.filter((pl.col(key1) == r)).sort("height")
-
         # If std_intensity is null (e.g. only 1 run), fill with 0
         mean_intensity = data["mean_intensity"]
         std_intensity = data["std_intensity"].fill_null(0.0)
+        if "correlation_length" in unique_vals.keys():
+            intensity = np.append(intensity, mean_intensity.to_numpy())
 
-        intensity.append(np.array(mean_intensity.to_numpy())[0])
+            intensity_err = np.append(intensity_err, std_intensity.to_numpy())
+        else:
+            intensity = np.append(intensity, mean_intensity.to_numpy())
 
-        intensity_err.append(np.array(std_intensity.to_numpy())[0])
+            intensity_err = np.append(intensity_err, std_intensity.to_numpy())
 
-    return intensity, intensity_err
+    return intensity[:], intensity_err[:]
 
 
 def group_roughness3d(subset: pl.DataFrame, unique_vals: dict, key1: str, key2):
@@ -89,7 +93,7 @@ def process(csv_path):
 
 
 def plot_simulation_results_slice(
-    csv_path: Path, gh: np.ndarray | list | float
+    csv_path: Path, gh: np.ndarray | list | float, mats: list | NoneType = None
 ) -> None:
     """
     Plots simulation results focused on specific grating heights.
@@ -125,10 +129,12 @@ def plot_simulation_results_slice(
         sharey=True,
         # layout="constrained",
     )
+    if not mats:
+        mats = unique_vals["material"]
     print(" Material & Wavelength [nm] & Roughness [nm] & Intensity loss [\%]")
     print("  &  & Sidewall & Surface & Both")
     for j, (ax, w) in enumerate(zip(axes.flatten(), unique_vals["wavelength"])):
-        for i, mat in enumerate(sorted(unique_vals["material"], key=len)):
+        for i, mat in enumerate(sorted(mats, key=len)):
             # for j, (sr,swr) in enumerate(zip(unique_vals['surface_roughness'],unique_vals['sidewall_roughness'])):
             # Filter for specific wavelength and period
 
@@ -171,7 +177,7 @@ def plot_simulation_results_slice(
             )
             intensity_unc_side = unumpy.uarray(intensity, intensity_err)
             intensity_unc_side_loss = (
-                1 - (intensity_unc_side / intensity_unc_side[0])
+                (intensity_unc_side[0] - intensity_unc_side) / intensity_unc_side[0]
             ) * 100
             # for r, i in zip(unique_vals["sidewall_roughness"], ((1-(intensity_unc_side/intensity_unc_side[0]))*100)):
             #     if r in [2, 4]:
@@ -182,7 +188,7 @@ def plot_simulation_results_slice(
                 unique_vals["sidewall_roughness"],
                 intensity,
                 yerr=intensity_err,
-                label=f"{mat}: Sidewall",
+                label=f"{names(mat)}: Sidewall",
                 color=p.get_color(),
                 marker="x",
                 alpha=0.65,
@@ -195,19 +201,19 @@ def plot_simulation_results_slice(
             )
             intensity_unc_surf = unumpy.uarray(intensity, intensity_err)
             intensity_unc_surf_loss = (
-                1 - (intensity_unc_surf / intensity_unc_surf[0])
+                (intensity_unc_surf[0] - intensity_unc_surf) / intensity_unc_surf[0]
             ) * 100
 
             for j, r in enumerate(unique_vals["sidewall_roughness"]):
                 if r in [2, 4]:
                     print(
-                        f" {mat} & {w} & {r}& {intensity_unc_side_loss[j]} & {intensity_unc_surf_loss[j]}& {intensity_unc_both_loss[j]} {r'\\'}"
+                        f" {mat} & {w} & {r}& {intensity_unc_side_loss[j].n:.1f} & {intensity_unc_side_loss[j].s:.1f} & {intensity_unc_surf_loss[j].n:.1f}& {intensity_unc_surf_loss[j].s:.1f}& {intensity_unc_both_loss[j].n:.1f}& {intensity_unc_both_loss[j].s:.1f} {r'\\'}"
                     )
             ax.errorbar(
                 unique_vals["surface_roughness"],
                 intensity,
                 yerr=intensity_err,
-                label=f"{mat}: Surface",
+                label=f"{names(mat)}: Surface",
                 color=p.get_color(),
                 marker="s",
                 alpha=0.65,
@@ -227,6 +233,138 @@ def plot_simulation_results_slice(
     plt.savefig(fname)
     fname = Path(__file__).resolve().parent.parent / "figures" / f"{csv_path.stem}.png"
     plt.savefig(fname, dpi=500)
+    plt.show()
+
+
+def plot_corr(csv_path: Path, gh: np.ndarray | list | float) -> None:
+    """
+    Plots simulation results focused on specific grating heights.
+
+    Parameters
+    ----------
+    csv_path : str | Path
+        Path to the results CSV file.
+    gh : np.ndarray | list
+        List or array of grating heights to filter by and plot.
+    """
+    df = pl.read_csv(csv_path)
+    # ['material', 'height', 'sidewall_roughness', 'surface_roughness', 'wavelength', 'period', 'membrane', 'm_height', 'intensity']
+    # Check if we have multiple wavelengths/periods to decide how to plot
+    df = df.filter(
+        (pl.col("sidewall_roughness") < 6) & (pl.col("surface_roughness") < 6)
+    )
+    unique_vals = {}
+    for col in df.columns:
+        unique_vals[col] = df[col].unique().to_numpy()
+    h = find_nearest(unique_vals["height"], gh)
+    df = df.filter((pl.col("height") == h))
+    if gh == h:
+        print(f"{gh} not found, using nearest value: {h} instead.")
+
+    labeller = panel_labeller()
+    # colours = Cmaps().glasgow.discrete(
+    #     len(unique_vals["sidewall_roughness"]) * len(unique_vals["surface_roughness"])
+    # )
+    fig, axes = plt.subplots(
+        1,
+        len(unique_vals["wavelength"]),
+        sharey=True,
+        # layout="constrained",
+    )
+    print(" Material & Wavelength [nm] & Roughness [nm] & Intensity loss [\%]")
+    print("  &  & Sidewall & Surface & Both")
+    for j, (ax, w) in enumerate(zip(axes.flatten(), unique_vals["wavelength"])):
+        for i, mat in enumerate(sorted(unique_vals["material"], key=len)):
+            # for j, (sr,swr) in enumerate(zip(unique_vals['surface_roughness'],unique_vals['sidewall_roughness'])):
+            # Filter for specific wavelength and period
+            for corr in unique_vals["correlation_length"]:
+                subset = df.filter(
+                    (pl.col("wavelength") == w) & (pl.col("material") == mat)
+                )
+                intensity, intensity_err = group_roughness(
+                    subset, unique_vals, "surface_roughness", "sidewall_roughness"
+                )
+                intensity_unc_both = unumpy.uarray(intensity, intensity_err)
+                # intensity_unc_both_loss = (
+                #     1 - (intensity_unc_both / intensity_unc_both[0])
+                # ) * 100
+                print(corr, intensity)
+                (
+                    m,
+                    (
+                        p,
+                        _,
+                    ),
+                    b,
+                ) = ax.errorbar(
+                    corr,
+                    intensity,
+                    yerr=intensity_err,
+                    label=f"{mat}: All",
+                    color=colours[mat],
+                    marker="o",
+                    alpha=0.5,
+                    capsize=5,
+                    linestyle="none",
+                )
+
+                intensity, intensity_err = group_roughness(
+                    subset, unique_vals, "sidewall_roughness"
+                )
+                # intensity_unc_side = unumpy.uarray(intensity, intensity_err)
+                # intensity_unc_side_loss = (
+                #     1 - (intensity_unc_side / intensity_unc_side[0])
+                # ) * 100
+                # for r, i in zip(unique_vals["sidewall_roughness"], ((1-(intensity_unc_side/intensity_unc_side[0]))*100)):
+                #     if r in [2, 4]:
+                #         print(
+                #             f'Sidewall & {mat} & {w} & {r} & {i} \\')
+                # print(p[0])
+                print(corr, intensity)
+                ax.errorbar(
+                    corr,
+                    intensity,
+                    yerr=intensity_err,
+                    label=f"{mat}: Sidewall",
+                    color=p.get_color(),
+                    marker="x",
+                    alpha=0.65,
+                    capsize=5,
+                    linestyle="none",
+                )
+
+                intensity, intensity_err = group_roughness(
+                    subset, unique_vals, "surface_roughness"
+                )
+                intensity_unc_surf = unumpy.uarray(intensity, intensity_err)
+                # intensity_unc_surf_loss = (
+                #     1 - (intensity_unc_surf / intensity_unc_surf[0])
+                # ) * 100
+
+                ax.errorbar(
+                    corr,
+                    intensity,
+                    yerr=intensity_err,
+                    label=f"{mat}: Surface",
+                    color=p.get_color(),
+                    marker="s",
+                    alpha=0.65,
+                    capsize=5,
+                    linestyle="none",
+                )
+
+        add_subfig_label(ax, labeller.next())
+        add_subfig_label(ax, f"{r'$\lambda=$'}{w} nm", align="right", brackets=False)
+        ax.set_xlabel("correlation_length [nm]")
+    axes[0].set_ylabel("First-order Diffracted Flux Intensity")
+    plt.tight_layout()
+    fig.subplots_adjust(right=0.81)
+    handles, labels = ax.get_legend_handles_labels()
+    fig.legend(handles, labels, loc="center left", bbox_to_anchor=(0.81, 0.5))
+    # fname = Path(__file__).resolve().parent.parent / "figures" / f"{csv_path.stem}.pdf"
+    # plt.savefig(fname)
+    # fname = Path(__file__).resolve().parent.parent / "figures" / f"{csv_path.stem}.png"
+    # plt.savefig(fname, dpi=500)
     plt.show()
 
 
@@ -415,13 +553,13 @@ if __name__ == "__main__":
     # file = Path(r"./data/2026-03-25_simulation_results_2.csv")
     # file = Path(r"./data/2026-04-06_simulation_results_0.csv") #Current
 
-    file = Path(r"./data/2026-04-08_simulation_results_0.csv")
+    # file = Path(r"./data/2026-04-09_simulation_results_3.csv")
     # plot_mesh(file, 41)
-    # plot_simulation_results_slice_norm(file, 41)
-    plot_simulation_results_slice(file, 41)
+
+    # plot_corr(file, 41)
     # process(file)
 
     # df = pl.read_csv(file)
     # df = df.filter((pl.col("wavelength") == 4.23) & (pl.col("material") == "Ni"))
-
-    # print(df.min())
+    file = Path(r"./data/2026-07-01_simulation_results_0.csv")
+    plot_simulation_results_slice(file, 40, mats=["Ni", "Ni3Al", "W"])
