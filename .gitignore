@@ -16,7 +16,9 @@ wheels/
 /figures/
 *.pdf
 .claude
+.claude/*
 .jules
 .vscode
 *.txt
 *.png
+.jules/*

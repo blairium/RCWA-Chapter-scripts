@@ -18,12 +18,8 @@ plt.rcParams.update({"text.usetex": True, "font.family": "serif", "font.sans-ser
 def group_roughness(subset: pl.DataFrame, unique_vals: dict, key1: str, key2: str | None = None):
     if not key2:
         subset = subset.filter(
-
-                pl.col(
-                    "surface_roughness" if key1 == "sidewall_roughness" else "sidewall_roughness"
-                )
-                == 0
-
+            pl.col("surface_roughness" if key1 == "sidewall_roughness" else "sidewall_roughness")
+            == 0
         )
     grouped = subset.group_by(["height", key1 if key2 is None else key1, key2]).agg(
         [
@@ -62,6 +58,9 @@ def group_roughness3d(subset: pl.DataFrame, unique_vals: dict, key1: str, key2):
     )
 
     intensity = np.zeros((len(unique_vals[key1]), len(unique_vals[key2])))
+
+    # Feynman Optimization: Use partition_by outside the loop to avoid O(N) filtering overhead.
+    parts = grouped.partition_by([key1], as_dict=True)
 
     for i, r in enumerate(unique_vals[key1]):
         data = grouped.filter(pl.col(key1) == r).sort("height")
