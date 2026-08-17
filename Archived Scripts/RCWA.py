@@ -3,11 +3,12 @@ import numpy as np
 
 try:
     from .data import get_optical_constants
-    from .Roughness import apply_roughness
     from .plotting import plot_grating_schematic
+    from .Roughness import apply_roughness
 except ImportError:
-    from data import get_optical_constants
     from Roughness import apply_roughness
+
+    from data import get_optical_constants
     from plotting import plot_grating_schematic
 import functools
 import pathlib
@@ -138,18 +139,7 @@ class RCWASimulator:
         """
         grcwa.set_backend("numpy")
         epgrid_g_cache, obj, refractive_index_membrane, period = cls.build_geometry(
-            mat,
-            wavelength,
-            membrane,
-            height,
-            period,
-            nG,
-            theta,
-            phi,
-            m_height,
-            Nx,
-            Ny,
-            duty_cycle,
+            mat, wavelength, membrane, height, period, nG, theta, phi, m_height, Nx, Ny, duty_cycle
         )
 
         # Create a deep copy to avoid mutating the @functools.lru_cache array
@@ -158,11 +148,7 @@ class RCWASimulator:
         # Apply roughness
         if (sidewall_roughness > 0) or (surface_roughness > 0):
             epgrid_g = apply_roughness(
-                epgrid_g,
-                sidewall_roughness,
-                period,
-                height,
-                surface_roughness=surface_roughness,
+                epgrid_g, sidewall_roughness, period, height, surface_roughness=surface_roughness
             )
 
         if membrane != 0:
@@ -237,33 +223,11 @@ def calculate_first_order_transmission(
 
 
 def build_geomety(
-    mat,
-    wavelength,
-    membrane,
-    height,
-    period,
-    nG,
-    theta,
-    phi,
-    m_height,
-    Nx,
-    Ny,
-    duty_cycle=0.5,
+    mat, wavelength, membrane, height, period, nG, theta, phi, m_height, Nx, Ny, duty_cycle=0.5
 ):
     """Wrapper mapping old build_geomety typo to new build_geometry method."""
     return RCWASimulator.build_geometry(
-        mat,
-        wavelength,
-        membrane,
-        height,
-        period,
-        nG,
-        theta,
-        phi,
-        m_height,
-        Nx,
-        Ny,
-        duty_cycle,
+        mat, wavelength, membrane, height, period, nG, theta, phi, m_height, Nx, Ny, duty_cycle
     )
 
 
@@ -282,9 +246,7 @@ if __name__ == "__main__":
     epgrid_g_ideal[Nx // 4 : 3 * Nx // 4, :] = refractive_index_grating**2
 
     # Apply roughness
-    epgrid_g_rough = apply_roughness(
-        epgrid_g_ideal, 3, period, example_height, surface_roughness=3
-    )
+    epgrid_g_rough = apply_roughness(epgrid_g_ideal, 3, period, example_height, surface_roughness=3)
 
     from plotting import plot_grating_schematic
 

@@ -2,13 +2,13 @@ import itertools
 import multiprocessing
 import pathlib
 import time
-from typing import NamedTuple
 from datetime import datetime, timedelta
+from typing import NamedTuple
+
 import numpy as np
 import polars as pl
-from data import materials
 from RCWA import calculate_first_order_transmission
-
+from rich.pretty import pprint
 from rich.progress import (
     BarColumn,
     Progress,
@@ -17,7 +17,8 @@ from rich.progress import (
     TextColumn,
     TimeRemainingColumn,
 )
-from rich.pretty import pprint
+
+from data import materials
 
 # Define the root directory
 dirpath: pathlib.Path = pathlib.Path(__file__).resolve().parent
@@ -39,18 +40,7 @@ class SimulationParams(NamedTuple):
 
 def simulation_task(
     params: SimulationParams,
-) -> tuple[
-    str,
-    float,
-    float,
-    float,
-    float,
-    float | None,
-    str | None,
-    float | None,
-    float,
-    float,
-]:
+) -> tuple[str, float, float, float, float, float | None, str | None, float | None, float, float]:
     """
     Worker function to run a single simulation.
 
@@ -170,14 +160,10 @@ def run_simulations(
     total_sims = len(combinations)
     pprint(f"Starting {total_sims} simulations...")
 
-    results: list[
-        tuple[str, float, float, float, float, float, str, float, float, float]
-    ] = []
+    results: list[tuple[str, float, float, float, float, float, str, float, float, float]] = []
 
     with progress:
-        task_id = progress.add_task(
-            "[green]Processing Simulations...", total=total_sims
-        )
+        task_id = progress.add_task("[green]Processing Simulations...", total=total_sims)
 
         # Use multiprocessing Pool
         with multiprocessing.Pool(processes=num_processes) as pool:

@@ -15,3 +15,10 @@ wheels/
 /data
 /figures/
 *.pdf
+.claude
+.claude/*
+.jules
+.vscode
+*.txt
+*.png
+.jules/*

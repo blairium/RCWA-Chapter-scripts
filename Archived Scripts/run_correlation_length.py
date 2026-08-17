@@ -5,21 +5,26 @@ os.environ["OMP_NUM_THREADS"] = "1"
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
 os.environ["MKL_NUM_THREADS"] = "1"
 
+import inspect
 import itertools
 import multiprocessing
 import pathlib
 import time
-from typing import NamedTuple
 from datetime import datetime, timedelta
+from typing import NamedTuple
+
 import numpy as np
 import polars as pl
+
 try:
     from .data import materials
     from .RCWA import calculate_first_order_transmission
 except ImportError:
-    from data import materials
     from RCWA import calculate_first_order_transmission
 
+    from data import materials
+
+from rich.pretty import pprint
 from rich.progress import (
     BarColumn,
     Progress,
@@ -28,7 +33,6 @@ from rich.progress import (
     TextColumn,
     TimeRemainingColumn,
 )
-from rich.pretty import pprint
 
 # Define the root directory
 dirpath: pathlib.Path = pathlib.Path(__file__).resolve().parent
@@ -50,9 +54,7 @@ class SimulationParams(NamedTuple):
 
 def simulation_task(
     params: SimulationParams,
-) -> tuple[
-    str, float, float, float, float, float | None, str | None, float | None, float, float
-]:
+) -> tuple[str, float, float, float, float, float | None, str | None, float | None, float, float]:
     """
     Worker function to run a single simulation.
 
@@ -136,8 +138,7 @@ def run_simulations(
 
     progress = Progress(
         TextColumn("[progress.description]{task.description}"),
-        SpinnerColumn(spinner_name="monkey",
-                      finished_text="Calculations Complete 🚀"),
+        SpinnerColumn(spinner_name="monkey", finished_text="Calculations Complete 🚀"),
         BarColumn(),
         TaskProgressColumn(),
         TimeRemainingColumn(),
@@ -173,13 +174,10 @@ def run_simulations(
     total_sims = len(combinations)
     pprint(f"Starting {total_sims} simulations...")
 
-    results: list[tuple[str, float, float, float,
-                        float, float, str, float, float, float]] = []
+    results: list[tuple[str, float, float, float, float, float, str, float, float, float]] = []
 
     with progress:
-        task_id = progress.add_task(
-            "[green]Processing Simulations...", total=total_sims
-        )
+        task_id = progress.add_task("[green]Processing Simulations...", total=total_sims)
 
         # Use multiprocessing Pool
         with multiprocessing.Pool(processes=num_processes) as pool:
@@ -223,16 +221,16 @@ if __name__ == "__main__":
     # periods = np.arange(40, 41, 40)
 
     # Define parameter ranges for the simulation
-    heights = np.array([300])  # np.arange(5, 150, 2)
-    sidewall_roughness_values = np.array([0])  # np.arange(0, 5.1, 1)
-    surface_roughness_values = np.array([0])  # np.arange(0, 5.1, 1)
-    wavelengths = np.arange(4, 8.1, .1)  # np.array([4.23, 6.7])  # , 6.7])
+    heights = np.array([40])  # np.arange(5, 150, 2)
+    sidewall_roughness_values = np.array([0, 4])  # np.arange(0, 5.1, 1)
+    surface_roughness_values = np.array([0, 4])  # np.arange(0, 5.1, 1)
+    wavelengths = np.array([4.23, 6.7])  # np.arange(4, 8.1, .1)  # np.array([4.23, 6.7])  # , 6.7])
     # periods = np.arange(40, 81, 20)
     membrane = np.array([0])
     m_height = np.array([0])
-    periods = np.array([500])
+    periods = np.array([0])
     correlation_lengths = np.array([10, 50, 100, 200])
-    materials = ['diamond']  # ["NiCr", "Ni", "W"]  # , "SiO2", "C5H8O2"]
+    materials = ["Ni"]  # ["NiCr", "Ni", "W"]  # , "SiO2", "C5H8O2"]
     num_repeats = 1  # 25
 
     pprint(f"{multiprocessing.cpu_count()} processors available")
@@ -279,5 +277,4 @@ if __name__ == "__main__":
 
     df.write_csv(output_path)
     pprint(f"Results saved to {output_path}")
-    pprint(
-        f"Total execution time: {timedelta(seconds=(time.time() - start_time))}")
+    pprint(f"Total execution time: {timedelta(seconds=(time.time() - start_time))}")

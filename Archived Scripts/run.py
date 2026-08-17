@@ -9,8 +9,9 @@ import itertools
 import multiprocessing
 import pathlib
 import time
-from typing import NamedTuple
 from datetime import datetime, timedelta
+from typing import NamedTuple
+
 import numpy as np
 import polars as pl
 
@@ -18,9 +19,11 @@ try:
     from .data import materials
     from .RCWA import calculate_first_order_transmission
 except ImportError:
-    from data import materials
     from RCWA import calculate_first_order_transmission
 
+    from data import materials
+
+from rich.pretty import pprint
 from rich.progress import (
     BarColumn,
     Progress,
@@ -29,7 +32,6 @@ from rich.progress import (
     TextColumn,
     TimeRemainingColumn,
 )
-from rich.pretty import pprint
 
 # Define the root directory
 dirpath: pathlib.Path = pathlib.Path(__file__).resolve().parent
@@ -50,9 +52,7 @@ class SimulationParams(NamedTuple):
 
 def simulation_task(
     params: SimulationParams,
-) -> tuple[
-    str, float, float, float, float, float | None, str | None, float | None, float
-]:
+) -> tuple[str, float, float, float, float, float | None, str | None, float | None, float]:
     """
     Worker function to run a single simulation.
 
@@ -171,9 +171,7 @@ def run_simulations(
     results: list[tuple[str, float, float, float, float, float, str, float, float]] = []
 
     with progress:
-        task_id = progress.add_task(
-            "[green]Processing Simulations...", total=total_sims
-        )
+        task_id = progress.add_task("[green]Processing Simulations...", total=total_sims)
 
         # Use multiprocessing Pool
         with multiprocessing.Pool(processes=num_processes) as pool:
@@ -216,23 +214,15 @@ if __name__ == "__main__":
     # periods = np.arange(40, 41, 40)
 
     # Define parameter ranges for the simulation
-    heights = np.arange(20, 61, 1)  # np.array([40])
-    sidewall_roughness_values = np.array([0])  # np.arange(0, 5.1, 1)
-    surface_roughness_values = np.array([0])  # np.arange(0, 5.1, 1)
+    heights = np.arange(20, 151, 1)  # np.array([40])  # np.arange(20, 61, 1)
+    sidewall_roughness_values = np.array([0])  # np.arange(0, 5, 1)
+    surface_roughness_values = np.array([0])  # np.arange(0, 5, 1)
     wavelengths = np.array([4.23, 6.7])  # , 6.7])
     # periods = np.arange(40, 81, 20)
-    membrane = np.array([0])
-    m_height = np.array([0])
+    membrane = np.array(["Si3N4"])
+    m_height = np.array([50])
     periods = np.array([0])
-    materials = [
-        "Ni",
-        "NiCr",
-        "Cu",
-        "Fe",
-        "NiFe",
-        "W",
-        "Cr",
-    ]  # ["NiCr", "Ni", "W"]  # , "SiO2", "C5H8O2"]
+    materials = ["Ni", "NiCr", "W", "Ni3Al", "SiO2", "C5H8O2"]
     num_repeats = 1
 
     pprint(f"{multiprocessing.cpu_count()} processors available")

@@ -25,19 +25,3 @@
 ## 2026-04-08 - [Infinite Loops in Deterministic Computations]
 **Learning:** Repeating deterministic mathematical functions in a `while` loop to wait for a "successful" non-zero outcome causes permanent execution lockups when physical parameter inputs inherently produce exactly zero.
 **Action:** When calculating scientific outputs that might validly return zero (such as transmission through an opaque material or mathematically null diffraction orders), always include a strict maximum retry limit in the conditional loop to prevent infinite blocking.
-
-## 2026-04-09 - [Massive Memory Overhead with np.where for Scalars]
-**Learning:** Applying scalar assignments conditionally to large grids using `np.where(mask, scalar1, scalar2)` creates an immense hidden bottleneck. `np.where` constructs intermediate array copies dynamically, leading to double memory allocation for every iteration.
-**Action:** Always pre-fill arrays using `np.copyto(array, background_scalar)` followed by pure boolean slicing `array[mask] = foreground_scalar` to drastically lower memory usage and CPU cycle time without affecting outcome precision.
-
-## 2026-04-11 - [Suboptimal Array Order Lookups via np.where and np.all]
-**Learning:** Using `np.where(np.all(array == [1, 0], axis=1))[0][0]` inside tight computational loops (like RCWA order indexing) creates an unnecessary bottleneck. `np.all` with an axis argument performs reductions across dimensions and triggers multidimensional array allocations, scaling poorly when called repeatedly.
-**Action:** When finding a specific matched row in a 2D array of known small inner dimensions (e.g. `(N, 2)`), strictly use boolean slicing combined with `np.argmax`, such as `np.argmax((array[:, 0] == val1) & (array[:, 1] == val2))`. This approach is significantly faster (approx. 4.5x) as it natively evaluates boolean conditions and prevents excessive array manipulation.
-
-## 2026-04-13 - [Distance Calculation in 1D Filter Kernels]
-**Learning:** When calculating symmetrical filter kernels based on distance (like a Gaussian correlation kernel), computing absolute distance via trigonometric identities like `np.sqrt(x**2)` for 1D integer arrays is completely unnecessary and mathematically slow. It forces floating-point operations where simple integer absolute values would suffice. Benchmarks show `np.abs(x)` is approximately 6x faster than `np.sqrt(x**2)` for 1D coordinate arrays.
-**Action:** Strictly use `np.abs(x)` for 1-dimensional absolute distance instead of trigonometric approximations to drastically improve loop computation speeds without sacrificing scientific exactness.
-
-## 2026-04-14 - [Mathematical Invalidity from Misplaced Exponents and Signs in Correlation Functions]
-**Learning:** Incorrectly grouping arithmetic expressions during exponentiation, such as `np.abs(r1[0] - r2[0] ** 2)` instead of `((r1[0] - r2[0])**2)`, fundamentally corrupts spatial distance calculations, transforming a physical distance vector into nonsensical magnitudes. Furthermore, when defining multi-dimensional spatial correlation filters (e.g. `exp(-x^2/taux^2 + y^2/tauy^2)`), missing a negative sign for the `y` component produces a completely invalid and non-physical exponential growth over distance rather than the physically correct bounded decay.
-**Action:** Always wrap spatial difference terms entirely in parentheses *before* exponentiation `((r1 - r2)**2)` to maintain vector arithmetic properties, and ensure exponential correlation functions correctly apply a negative decay coefficient to *every* spatial dimension term to prevent unbounded physical models. Replace scalar `x**2` with direct multiplication `x * x` to further optimize computation time in mathematical loops.

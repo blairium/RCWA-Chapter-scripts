@@ -10,19 +10,14 @@ from rich.pretty import pprint
 from thesistools.plotting import add_subfig_label, panel_labeller
 
 plt.style.use("thesis")
-plt.rcParams.update(
-    {
-        "text.usetex": True,
-        "font.family": "serif",
-        "font.sans-serif": "mathpazo",
-    }
-)
+plt.rcParams.update({"text.usetex": True, "font.family": "serif", "font.sans-serif": "mathpazo"})
 
 colours = {
-    "Ni": "#65845d",
+    "Ni": "#361338",
+    "Ni3Al": "#065A82",
     "W": "#735704",
     "Cu": "#652211",
-    "NiFe": "#dbd3ff",
+    "NiFe": "#FFD166",
     "Fe": "#E08D79",
     "Cr": "#361338",
     "NiCr": "#7eaeb9",
@@ -32,11 +27,7 @@ colours = {
 
 
 def names(name: str) -> str:
-    ndict = {
-        "NiCr": "NiCr",
-        "SiO2": "HSQ",
-        "C5H8O2": "PMMA",
-    }
+    ndict = {"NiCr": "NiCr", "SiO2": "HSQ", "C5H8O2": "PMMA", "Ni3Al": r"Ni$_3$Al"}
     if name in ndict.keys():
         return ndict[name]
     else:
@@ -44,10 +35,7 @@ def names(name: str) -> str:
 
 
 def plot_grating_schematic(
-    epgrid: np.ndarray,
-    period: float,
-    height: float,
-    filename: str | None = None,
+    epgrid: np.ndarray, period: float, height: float, filename: str | None = None
 ) -> None:
     """
     Plots a schematic of the grating structure with axes in nanometers.
@@ -59,9 +47,7 @@ def plot_grating_schematic(
     """
     plt.figure(figsize=(8, 8))
     # We plot the real part of the permittivity grid.
-    plt.imshow(
-        np.real(epgrid.T), origin="lower", cmap="viridis", extent=[0, period, 0, height]
-    )
+    plt.imshow(np.real(epgrid.T), origin="lower", cmap="viridis", extent=[0, period, 0, height])
     plt.colorbar(label="Real part of Permittivity")
     plt.xlabel("x (nm)")
     plt.ylabel("y (nm)")
@@ -158,11 +144,7 @@ def plot_simulation_results_all(csv_path: str | Path) -> None:
 
     labeller = panel_labeller()
     fig, axes = plt.subplots(
-        len(wavelengths),
-        len(periods),
-        figsize=(12, 8),
-        sharey=True,
-        layout="constrained",
+        len(wavelengths), len(periods), figsize=(12, 8), sharey=True, layout="constrained"
     )
 
     for i, w in enumerate(wavelengths):
@@ -197,8 +179,7 @@ def plot_simulation_results_all(csv_path: str | Path) -> None:
                     linestyle="none",
                 )
                 axes[i][j].set_title(
-                    f"{r'$\eta$'} vs {r'$G_H$'}\n({r'$\lambda$'}={w} nm, P={p} nm)",
-                    fontsize=8,
+                    f"{r'$\eta$'} vs {r'$G_H$'}\n({r'$\lambda$'}={w} nm, P={p} nm)", fontsize=8
                 )
     for ax in axes.flatten():
         add_subfig_label(ax, labeller.next())
@@ -235,11 +216,7 @@ def plot_simulation_results_slice(csv_path: str | Path, gh: np.ndarray | list) -
 
     labeller = panel_labeller()
     fig, axes = plt.subplots(
-        len(wavelengths),
-        len(periods),
-        figsize=(12, 8),
-        sharey=True,
-        layout="constrained",
+        len(wavelengths), len(periods), figsize=(12, 8), sharey=True, layout="constrained"
     )
     colours = Cmaps().glasgow.discrete(len(gh))
     # cmap = mpl.colormaps["plasma"]
@@ -249,9 +226,7 @@ def plot_simulation_results_slice(csv_path: str | Path, gh: np.ndarray | list) -
             # Filter for specific wavelength and period
             for k, h in enumerate(gh):
                 subset = df.filter(
-                    (pl.col("wavelength") == w)
-                    & (pl.col("period") == p)
-                    & (pl.col("height") == h)
+                    (pl.col("wavelength") == w) & (pl.col("period") == p) & (pl.col("height") == h)
                 )
 
                 # Group by height and roughness to calculate mean and std dev
@@ -288,8 +263,7 @@ def plot_simulation_results_slice(csv_path: str | Path, gh: np.ndarray | list) -
                     linestyle="none",
                 )
                 axes[i][j].set_title(
-                    f"{r'$\eta$'} vs {r'$G_H$'}\n({r'$\lambda$'}={w} nm, P={p} nm)",
-                    fontsize=8,
+                    f"{r'$\eta$'} vs {r'$G_H$'}\n({r'$\lambda$'}={w} nm, P={p} nm)", fontsize=8
                 )
 
     for ax in axes.flatten():
@@ -340,9 +314,9 @@ def plot_simulation_result_mat(
         topk (int | None, optional): If provided, filters to top k performing materials. Defaults to None.
         mats (list[str] | None, optional): Specific materials to plot. Defaults to None.
     """
-    df = pl.read_csv(csv_path)
+    df = pl.read_csv(csv_path).unique()
     if period:
-        df = df.filter((pl.col("period") == period))
+        df = df.filter(pl.col("period") == period)
     else:
         df = df.drop("period")
     params = get_params(df)
@@ -351,45 +325,49 @@ def plot_simulation_result_mat(
 
     labeler = panel_labeller()
     if topk:
-        sub = df.filter((pl.col("wavelength").is_in(wavelength)))
-        sub = sub.filter((pl.col("height").is_in([40, 41])))
+        sub = df.filter(pl.col("wavelength").is_in(wavelength))
+        sub = sub.filter(pl.col("height").is_in([40, 41]))
         sub = sub.select(pl.all().top_k_by("intensity", topk * len(wavelength)))
         params["material"] = get_params(sub)["material"]
 
     if mats:
         params["material"] = mats
     for ax, wl in zip(axes.flatten(), wavelength):
-        subset = df.filter((pl.col("wavelength") == wl))
+        subset = df.filter(pl.col("wavelength") == wl)
         # colours = Cmaps().glasgow.discrete(6 if mats else len(params["material"]))
         for i, mat in enumerate(params["material"]):
             data = subset.filter(pl.col("material") == mat).sort("height")
+            data = data.filter(
+                # (pl.col("height") < 60)
+                # & (pl.col("height") > 20)
+                (pl.col("surface_roughness") == 0) & (pl.col("sidewall_roughness") == 0)
+            )
             # data = data.filter((pl.col("height") < 60) & (pl.col("height") > 20))
-            ax.plot(
+            ax.scatter(
                 data["height"],
                 data["intensity"],
                 label=f"{names(mat)}",
                 marker="o",
-                # linestyles="none",
-                # s=20,
-                color=colours[mat],
-                # facecolor="none",
-                alpha=0.75 if len(mat) < 3 else 0.25,
+                # linestyle="none",
+                s=15,
+                facecolors=colours[mat],
+                edgecolors="none",
+                alpha=0.75,
             )
+
         # ax.set_xlim(20, 60)
         ax.set_xlabel("Grating Thickness [nm]")
         axes[0].set_ylabel("First-Order Diffraction Efficiency")
         # ax.legend(ncol=4)
         if topk or mats:
-            ax.legend()
+            ax.legend(loc=(0, 0.55))
         add_subfig_label(ax, labeler.next())
         add_subfig_label(ax, f"{r'$\lambda=$'}{wl} nm", align="right", brackets=False)
+        # ax.set_ylim(-0.005, 0.12)
     plt.tight_layout()
     fig_dir = Path(__file__).resolve().parent.parent / "figures"
     fig_dir.mkdir(exist_ok=True)
-    fname = (
-        fig_dir
-        / f"MCN_Materials_DE1_aspect1_HP{f'top{topk}' if topk is not None else ''}mats.pdf"
-    )
+    fname = fig_dir / "MCN_Materials_DE1_aspect1_HPtop5mats.pdf"
     plt.savefig(fname)
     plt.show()
 
@@ -413,16 +391,13 @@ def plot_braig(
     """
     df = pl.read_csv(csv_path)
     if period:
-        df = df.filter((pl.col("period") == period))
+        df = df.filter(pl.col("period") == period)
     else:
         df = df.drop("period")
     get_params(df)
 
     fig, ax = plt.subplots()
-    de_braig = (
-        np.array([20.7, 24.2, 26.5, 27.7, 28.3, 28.6, 28.4, 28.0, 27.3, 26.3, 25.1])
-        / 100
-    )
+    de_braig = np.array([20.7, 24.2, 26.5, 27.7, 28.3, 28.6, 28.4, 28.0, 27.3, 26.3, 25.1]) / 100
     wl_braig = np.arange(5, 7.51, 0.25)
     # colours = Cmaps().glasgow.discrete(6 if mats else len(params["material"]))
 
@@ -483,8 +458,8 @@ def plot_simulation_result_mem(
 
     labeler = panel_labeller()
     for ax, wl in zip(axes.flatten(), wavelength):
-        subset = df.filter((pl.col("wavelength") == wl))
-        mem_subset = df_mem.filter((pl.col("wavelength") == wl))
+        subset = df.filter(pl.col("wavelength") == wl)
+        mem_subset = df_mem.filter(pl.col("wavelength") == wl)
 
         p1 = []
         p2 = []
@@ -492,24 +467,33 @@ def plot_simulation_result_mem(
             if mat not in mats:
                 pass
             else:
-                data = subset.filter(pl.col("material") == mat).sort("height")
-                mem_data = mem_subset.filter(pl.col("material") == mat).sort("height")
+                data = (
+                    subset.filter(
+                        (pl.col("material") == mat)
+                        & (pl.col("surface_roughness") == 0)
+                        & (pl.col("sidewall_roughness") == 0)
+                    )
+                    .unique()
+                    .sort("height")
+                )
+                mem_data = (
+                    mem_subset.filter(
+                        (pl.col("material") == mat)
+                        & (pl.col("surface_roughness") == 0)
+                        & (pl.col("sidewall_roughness") == 0)
+                    )
+                    .unique()
+                    .sort("height")
+                )
                 # data = data.filter((pl.col("height") < 60) & (pl.col("height") > 20))
                 if mat in ["Cu", "Fe", "NiFe"]:
                     pass
                 else:
-                    p1.append(
-                        mlines.Line2D(
-                            [],
-                            [],
-                            color=colours[mat],
-                            linewidth=2,
-                        )
-                    )
+                    p1.append(mlines.Line2D([], [], color=colours[mat], linewidth=2))
                     ax.plot(
-                        data["height"],
-                        data["intensity"],
-                        label=f"{mat}",
+                        data["height"][::5],
+                        data["intensity"][::5],
+                        label=f"{names(mat)}",
                         # marker="o",
                         linewidth=2,
                         # s=20,
@@ -520,17 +504,11 @@ def plot_simulation_result_mem(
                     )
 
                     p2.append(
-                        mlines.Line2D(
-                            [],
-                            [],
-                            linestyle="dotted",
-                            color=colours[mat],
-                            linewidth=2,
-                        )
+                        mlines.Line2D([], [], linestyle="dotted", color=colours[mat], linewidth=2)
                     )
                     ax.plot(
-                        mem_data["height"],
-                        mem_data["intensity"],
+                        mem_data["height"][::5],
+                        mem_data["intensity"][::5],
                         # label=f"{mat} ({r'$50$ nm Si$_3$N$_4$'} membrane)",
                         # marker="s",
                         linewidth=2,
@@ -549,7 +527,7 @@ def plot_simulation_result_mem(
 
         ax.legend(
             [(p1[i], p2[i]) for i in range(len(mats))],
-            [f"{mat} (Mem)" for mat in mats],
+            [f"{names(mat)} (Mem)" for mat in mats],
             numpoints=1,
             handler_map={tuple: HandlerTuple(ndivide=None)},
         )
@@ -588,10 +566,10 @@ def plot_simulation_result_aspect(
     fig, axes = plt.subplots(1, len(wavelength), sharey=True)
 
     if roughness is None:
-        df = df.filter((pl.col("roughness") == 0))
+        df = df.filter(pl.col("roughness") == 0)
     if topk:
-        sub = df.filter((pl.col("wavelength").is_in(wavelength)))
-        sub = sub.filter((pl.col("height").is_in([39.40, 41])))
+        sub = df.filter(pl.col("wavelength").is_in(wavelength))
+        sub = sub.filter(pl.col("height").is_in([39.40, 41]))
         sub = sub.select(pl.all().top_k_by("intensity", topk))
         params["material"] = get_params(sub)["material"]
     if mats:
@@ -599,13 +577,18 @@ def plot_simulation_result_aspect(
     labeler = panel_labeller()
 
     for ax, wl in zip(axes.flatten(), wavelength):
-        subset = df.filter((pl.col("wavelength") == wl))
+        subset = df.filter(pl.col("wavelength") == wl)
 
         colours = Cmaps().glasgow.discrete(6 if mats else len(params["material"]))
         for i, mat in enumerate(params["material"]):
             data = subset.filter(pl.col("material") == mat).sort("height")
 
-            # data = data.filter((pl.col("height") < 60) & (pl.col("height") > 20))
+            data = data.filter(
+                (pl.col("height") < 60)
+                & (pl.col("height") > 20)
+                & (pl.col("surface_roughness") == 0)
+                & (pl.col("sidewall_roughness") == 0)
+            )
             if mat in ["Cu", "Fe", "NiFe"]:
                 pass
             else:
@@ -629,6 +612,7 @@ def plot_simulation_result_aspect(
         ax.legend()
         add_subfig_label(ax, labeler.next())
         add_subfig_label(ax, f"{r'$\lambda=$'}{wl} nm", align="right")
+        ax.set_ylim(0, 0.13)
     plt.tight_layout()
     fig_dir = Path(__file__).resolve().parent.parent / "figures"
     fig_dir.mkdir(exist_ok=True)
@@ -656,40 +640,34 @@ def sort_df(
     """
     df = pl.read_csv(csv_path)
     if period:
-        df = df.filter((pl.col("period") == period))
+        df = df.filter(pl.col("period") == period)
     else:
         df = df.drop("period")
     get_params(df)
 
     if roughness is None:
-        df = df.filter((pl.col("roughness") == 0))
+        df = df.filter(pl.col("roughness") == 0)
 
     for wl in wavelength:
-        subset = df.filter(
-            (pl.col("wavelength") == wl) & (pl.col("height").is_in([39.40, 41]))
-        )
+        subset = df.filter((pl.col("wavelength") == wl) & (pl.col("height").is_in([39.40, 41])))
 
         pprint(subset.sort("intensity"))
 
 
 if __name__ == "__main__":
     script_dir = Path(__file__).resolve().parent.parent
-    file = "./data/2026-04-09_simulation_results_0.csv"
+
     # braig = script_dir / "data" / "2026-04-06_simulation_results_2.csv"
     # plot_braig(braig)
     # plot_simulation_result_mem(
-    #     "./data/2026-03-19_simulation_results_0.csv",
-    #     "./data/2026-03-19_simulation_results_Si3N4_membrane_0.csv",
+    #     "./data/2026-07-01_simulation_results_1.csv",
+    #     "./data/2026-07-01_simulation_results_Si3N4_membrane_0.csv",
     #     [4.23, 6.7],
-    #     mats=["Ni", "W", "NiCr"],
+    #     mats=["Ni", "W", "Ni3Al"],
     # )
-    # plot_simulation_result_aspect(
-    #    file, [4.23, 6.7]
-    # )
-    # sort_df(file, [4.23, 6.7])
+    file = "./data/2026-07-01_simulation_results_1.csv"  # results should be the same as 0
     plot_simulation_result_mat(
         file,
         [4.23, 6.7],
-        mats=["Ni", "NiCr", "Cu", "Fe", "NiFe", "W", "Cr"],  #
+        mats=["Ni", "Cu", "Ni3Al", "Fe", "W", "SiO2", "C5H8O2"],  #
     )
-    # plot_simulation_results("./data/simulation_results.csv")
