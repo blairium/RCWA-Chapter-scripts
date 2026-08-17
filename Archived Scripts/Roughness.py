@@ -1,7 +1,8 @@
+import functools
+
 import numpy as np
 import scipy.signal
-from scipy.ndimage import label, generate_binary_structure
-import functools
+from scipy.ndimage import generate_binary_structure, label
 
 
 class RoughnessModel:
@@ -14,11 +15,7 @@ class RoughnessModel:
     @staticmethod
     @functools.lru_cache
     def sidewall_roughness(
-        sigma: float,
-        r1: tuple[float, float],
-        r2: tuple[float, float],
-        taux: float,
-        tauz: float,
+        sigma: float, r1: tuple[float, float], r2: tuple[float, float], taux: float, tauz: float
     ) -> float:
         """
         Calculates sidewall roughness correlation based on Ban 2025.
@@ -35,8 +32,7 @@ class RoughnessModel:
             float: Roughness correlation value.
         """
         return (sigma**2) * np.exp(
-            -np.abs(r1[0] - r2[0] ** 2) / (taux**2)
-            + np.abs(r1[1] - r2[1] ** 2) / (tauz**2)
+            -np.abs(r1[0] - r2[0] ** 2) / (taux**2) + np.abs(r1[1] - r2[1] ** 2) / (tauz**2)
         )
 
     @staticmethod
@@ -66,8 +62,7 @@ class RoughnessModel:
             np.ndarray: The calculated correlation value.
         """
         return rms**2 * np.exp(
-            -((np.abs(x1 - x2) ** 2) / (corr_x**2))
-            + ((np.abs(y1 - y2) ** 2) / corr_y**2)
+            -((np.abs(x1 - x2) ** 2) / (corr_x**2)) + ((np.abs(y1 - y2) ** 2) / corr_y**2)
         )
 
     @staticmethod
@@ -109,11 +104,7 @@ class GratingRoughnessApplier:
 
     @staticmethod
     def generate_correlated_noise(
-        n_points: int,
-        rms: float,
-        correlation_length: float,
-        pixel_size: float,
-        alpha: float = 1,
+        n_points: int, rms: float, correlation_length: float, pixel_size: float, alpha: float = 1
     ) -> np.ndarray:
         """
         Generates correlated noise using a Gaussian convolution filter.
@@ -262,11 +253,7 @@ class GratingRoughnessApplier:
 
 # Backwards compatibility wrappers
 def generate_correlated_noise(
-    n_points: int,
-    rms: float,
-    correlation_length: float,
-    pixel_size: float,
-    alpha: float = 1,
+    n_points: int, rms: float, correlation_length: float, pixel_size: float, alpha: float = 1
 ) -> np.ndarray:
     return GratingRoughnessApplier.generate_correlated_noise(
         n_points, rms, correlation_length, pixel_size, alpha
@@ -282,21 +269,12 @@ def apply_roughness(
     correlation_length: float = 100.0,
 ) -> np.ndarray:
     return GratingRoughnessApplier.apply_roughness(
-        epgrid,
-        sidewall_roughness,
-        period,
-        height,
-        surface_roughness,
-        correlation_length,
+        epgrid, sidewall_roughness, period, height, surface_roughness, correlation_length
     )
 
 
 def sidewall_roughness(
-    sigma: float,
-    r1: tuple[float, float],
-    r2: tuple[float, float],
-    taux: float,
-    tauz: float,
+    sigma: float, r1: tuple[float, float], r2: tuple[float, float], taux: float, tauz: float
 ) -> float:
     return RoughnessModel.sidewall_roughness(sigma, r1, r2, taux, tauz)
 
@@ -313,9 +291,7 @@ def ban(
     return RoughnessModel.ban(rms, x1, x2, y1, y2, corr_x, corr_y)
 
 
-def autocorrelation(
-    rms: float, z_dist: float, corr_len: float, roughness_index: float
-) -> float:
+def autocorrelation(rms: float, z_dist: float, corr_len: float, roughness_index: float) -> float:
     return RoughnessModel.autocorrelation(rms, z_dist, corr_len, roughness_index)
 
 

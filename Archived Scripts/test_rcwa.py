@@ -22,11 +22,7 @@ def test_isolated_island_removal():
     # more islands or fail the island check. We will set roughness very small
     # to avoid significant disruption to the block while triggering the logic.
     modified_grid = apply_roughness(
-        epgrid.copy(),
-        sidewall_roughness=0.1,
-        surface_roughness=0.1,
-        period=100.0,
-        height=50.0,
+        epgrid.copy(), sidewall_roughness=0.1, surface_roughness=0.1, period=100.0, height=50.0
     )
 
     # Check that isolated islands are gone (reverted to 1.0)
@@ -39,9 +35,7 @@ def test_isolated_island_removal():
     )
 
     # We expect exactly 1 island (the main block)
-    assert island_count <= 1, (
-        f"Expected 1 connected material region, found {island_count}."
-    )
+    assert island_count <= 1, f"Expected 1 connected material region, found {island_count}."
 
 
 def test_no_state_leakage():
@@ -60,9 +54,7 @@ def test_no_state_leakage():
         height=50, mat="Ni", period=100, sidewall_roughness=0
     )
 
-    assert base_val == second_base_val, (
-        f"State leakage detected: {base_val} != {second_base_val}"
-    )
+    assert base_val == second_base_val, f"State leakage detected: {base_val} != {second_base_val}"
     assert rough_val != base_val, f"Roughness had no effect: {rough_val} == {base_val}"
 
     print("Tests passed!")

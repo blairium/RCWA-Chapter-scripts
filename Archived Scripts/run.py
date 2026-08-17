@@ -9,8 +9,9 @@ import itertools
 import multiprocessing
 import pathlib
 import time
-from typing import NamedTuple
 from datetime import datetime, timedelta
+from typing import NamedTuple
+
 import numpy as np
 import polars as pl
 
@@ -18,9 +19,11 @@ try:
     from .data import materials
     from .RCWA import calculate_first_order_transmission
 except ImportError:
-    from data import materials
     from RCWA import calculate_first_order_transmission
 
+    from data import materials
+
+from rich.pretty import pprint
 from rich.progress import (
     BarColumn,
     Progress,
@@ -29,7 +32,6 @@ from rich.progress import (
     TextColumn,
     TimeRemainingColumn,
 )
-from rich.pretty import pprint
 
 # Define the root directory
 dirpath: pathlib.Path = pathlib.Path(__file__).resolve().parent
@@ -50,9 +52,7 @@ class SimulationParams(NamedTuple):
 
 def simulation_task(
     params: SimulationParams,
-) -> tuple[
-    str, float, float, float, float, float | None, str | None, float | None, float
-]:
+) -> tuple[str, float, float, float, float, float | None, str | None, float | None, float]:
     """
     Worker function to run a single simulation.
 
@@ -171,9 +171,7 @@ def run_simulations(
     results: list[tuple[str, float, float, float, float, float, str, float, float]] = []
 
     with progress:
-        task_id = progress.add_task(
-            "[green]Processing Simulations...", total=total_sims
-        )
+        task_id = progress.add_task("[green]Processing Simulations...", total=total_sims)
 
         # Use multiprocessing Pool
         with multiprocessing.Pool(processes=num_processes) as pool:

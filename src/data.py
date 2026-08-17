@@ -1,16 +1,17 @@
-from periodictable.xsf import index_of_refraction
-import pathlib
 import functools
+import math
+import pathlib
+
 import numpy as np
 from periodictable import core, elements, formulas
-import math
+from periodictable.xsf import index_of_refraction
 
 script_dir: pathlib.Path = pathlib.Path(__file__).resolve().parent
 data_path = script_dir / "mcn_mat_list.txt"
 
 
 materials: dict[str, core.Element | formulas.Formula] = dict()
-with open(data_path, "r") as f:
+with open(data_path) as f:
     for line in f:
         val = line.strip()
         if core.iselement(val):
@@ -48,8 +49,7 @@ for key, value in densities.items():
 def find_nearest(array, value):
     idx = np.searchsorted(array, value, side="left")
     if idx > 0 and (
-        idx == len(array)
-        or math.fabs(value - array[idx - 1]) < math.fabs(value - array[idx])
+        idx == len(array) or math.fabs(value - array[idx - 1]) < math.fabs(value - array[idx])
     ):
         return array[idx - 1]
     else:
@@ -57,9 +57,7 @@ def find_nearest(array, value):
 
 
 @functools.lru_cache
-def get_optical_constants(
-    compound: str, wavelength: float, density: str | None = None
-) -> complex:
+def get_optical_constants(compound: str, wavelength: float, density: str | None = None) -> complex:
     """
     Get the complex refractive index of a compound at a given wavelength.
 
@@ -96,9 +94,9 @@ if __name__ == "__main__":
     #     for mat in materials.keys():
     string = f"{r'\ce{'}{'Ni3Al'}{r'}'}"
     for wl in [4.23, 6.7, 13.5]:
-        string += f"  &   {get_optical_constants('Ni3Al', wl):.2}".replace(
-            "j)", "i"
-        ).replace("(", "")
+        string += f"  &   {get_optical_constants('Ni3Al', wl):.2}".replace("j)", "i").replace(
+            "(", ""
+        )
     string += r"\\"
     # print(string, file=f)
     print(string)

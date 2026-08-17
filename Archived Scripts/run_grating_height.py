@@ -20,8 +20,8 @@ from __future__ import annotations
 import pathlib
 import time
 
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
 
 try:
     from .two_grating import TwoGratingIL, make_main_figure
@@ -127,28 +127,19 @@ def plot_height_sweep(sweep: dict, save_path: str | pathlib.Path | None = None):
     eta1 = sweep["eta1"]
     p = sweep["params"]
 
-    fig, (ax_n, ax_i) = plt.subplots(
-        2, 1, figsize=(8, 6), sharex=True, constrained_layout=True
-    )
+    fig, (ax_n, ax_i) = plt.subplots(2, 1, figsize=(8, 6), sharex=True, constrained_layout=True)
 
     # ── NILS vs height ────────────────────────────────────────────────────
     ax_n.plot(h, nils, "o-", color="#8B5CF6", lw=1.8, ms=5)
-    ax_n.axhline(
-        np.pi,
-        color="gray",
-        ls="--",
-        lw=0.9,
-        alpha=0.7,
-        label=r"NILS = $\pi$",
-    )
+    ax_n.axhline(np.pi, color="gray", ls="--", lw=0.9, alpha=0.7, label=r"NILS = $\pi$")
     ax_n.set_ylabel("NILS  (overlap region)")
     ax_n.set_ylim(0, None)
     ax_n.grid(alpha=0.25)
     ax_n.legend(fontsize=8, loc="lower right")
     # Present the contrast as NILS/π on a secondary axis (1.0 = ideal fringe).
-    ax_n.secondary_yaxis(
-        "right", functions=(lambda y: y / np.pi, lambda c: c * np.pi)
-    ).set_ylabel("contrast = NILS/π")
+    ax_n.secondary_yaxis("right", functions=(lambda y: y / np.pi, lambda c: c * np.pi)).set_ylabel(
+        "contrast = NILS/π"
+    )
     i_best = int(np.argmax(nils))
     ax_n.plot(h[i_best], nils[i_best], "o", color="#8B5CF6", ms=9, mfc="none", mew=1.6)
     ax_n.annotate(
@@ -212,24 +203,14 @@ def plot_height_sweep(sweep: dict, save_path: str | pathlib.Path | None = None):
     # incident plane wave before the grating (so the grating's absorption loss
     # is retained — unlike the power-normalised curve above).
     ovr_inc = sweep["overlap_vs_inc"]
-    ax_i.plot(
-        h, ovr_inc, "D-", color="#2E8B57", lw=1.8, ms=5, label="overlap peak / incident"
-    )
+    ax_i.plot(h, ovr_inc, "D-", color="#2E8B57", lw=1.8, ms=5, label="overlap peak / incident")
     # overlap/4 is the per-beam equivalent (two coherent beams give ≈4× a single
     # beam); it should track the single-grating η±1 if the overlap were an ideal
     # two-beam sum, so plotting both shows the higher-order excess.
     ax_i.plot(
-        h,
-        ovr_inc / 4.0,
-        "s--",
-        color="#E07B39",
-        lw=1.5,
-        ms=4,
-        label="overlap / 4  (per beam)",
+        h, ovr_inc / 4.0, "s--", color="#E07B39", lw=1.5, ms=4, label="overlap / 4  (per beam)"
     )
-    ax_i.plot(
-        h, eta1, "o:", color="#5B7DB1", lw=1.5, ms=4, label="η±1  (single-grating DE)"
-    )
+    ax_i.plot(h, eta1, "o:", color="#5B7DB1", lw=1.5, ms=4, label="η±1  (single-grating DE)")
     ax_i.set_ylabel("intensity / incident beam")
     ax_i.set_xlabel("Grating height  [nm]")
     ax_i.set_ylim(0, None)
@@ -288,9 +269,7 @@ if __name__ == "__main__":
             print(f"\n=== {tag}  (period {period_nm:.0f} nm) ===")
 
             t0 = time.time()
-            sweep = height_sweep(
-                heights_nm, wavelength_nm=wl, period_nm=period_nm, gap_nm=gap
-            )
+            sweep = height_sweep(heights_nm, wavelength_nm=wl, period_nm=period_nm, gap_nm=gap)
             print(f"sweep done in {time.time() - t0:.1f} s")
 
             # Sweep summary plot + raw data.
@@ -334,8 +313,7 @@ if __name__ == "__main__":
                 )
                 tg.run(verbose=False)
                 f2 = make_main_figure(
-                    tg,
-                    save_path=combo_dir / f"two_grating_{label}_h{height:.0f}nm.png",
+                    tg, save_path=combo_dir / f"two_grating_{label}_h{height:.0f}nm.png"
                 )
                 plt.close(f2)
                 print(f"  {label}: height {height:.0f} nm  (NILS {nils[idx]:.3f})")

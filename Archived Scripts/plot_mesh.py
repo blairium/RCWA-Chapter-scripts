@@ -1,7 +1,8 @@
 from pathlib import Path
-import polars as pl
-import numpy as np
+
 import matplotlib.pyplot as plt
+import numpy as np
+import polars as pl
 from colormaps.cmaps import Cmaps
 
 

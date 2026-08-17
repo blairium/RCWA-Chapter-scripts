@@ -1,12 +1,13 @@
 from pathlib import Path
-import numpy as np
-from xraydb import xray_delta_beta
-import ocdb
-import matplotlib.pyplot as plt
-from data import get_optical_constants  # Uses Henke
 
-from plotting import get_params, colours, names
+import matplotlib.pyplot as plt
+import numpy as np
+import ocdb
 from thesistools.plotting import add_subfig_label, panel_labeller
+from xraydb import xray_delta_beta
+
+from data import get_optical_constants  # Uses Henke
+from plotting import colours, get_params, names
 
 wl_range = np.arange(4, 15, 0.5)
 e_range = 1240 / wl_range
@@ -75,6 +76,4 @@ mat = "Ni"
 
 print(f"Henke: {1 - get_optical_constants('Ni3Al', 13.5)}")
 # print(f"Chanktler: {xray_delta_beta('W', 8.907, 91.8)[:2]}")
-print(
-    f"PTB: {1 - ocdb.materials.Ni3Al.n(13.5)[1][0], np.abs(ocdb.materials.Ni3Al.k(13.5)[1][0])}"
-)
+print(f"PTB: {1 - ocdb.materials.Ni3Al.n(13.5)[1][0], np.abs(ocdb.materials.Ni3Al.k(13.5)[1][0])}")

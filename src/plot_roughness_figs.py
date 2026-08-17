@@ -1,38 +1,29 @@
 from pathlib import Path
 from types import NoneType
-import numpy as np
+
 import matplotlib.pyplot as plt
-from colormaps.cmaps import Cmaps
+import numpy as np
 import polars as pl
+from colormaps.cmaps import Cmaps
 from thesistools.plotting import add_subfig_label, panel_labeller
-from plotting import get_params, colours, names
-from data import find_nearest
 from uncertainties import unumpy
 
+from data import find_nearest
+from plotting import colours, get_params, names
 
 plt.style.use("thesis")
-plt.rcParams.update(
-    {
-        "text.usetex": True,
-        "font.family": "serif",
-        "font.sans-serif": "mathpazo",
-    }
-)
+plt.rcParams.update({"text.usetex": True, "font.family": "serif", "font.sans-serif": "mathpazo"})
 
 
-def group_roughness(
-    subset: pl.DataFrame, unique_vals: dict, key1: str, key2: str | None = None
-):
+def group_roughness(subset: pl.DataFrame, unique_vals: dict, key1: str, key2: str | None = None):
     if not key2:
         subset = subset.filter(
-            (
+
                 pl.col(
-                    "surface_roughness"
-                    if key1 == "sidewall_roughness"
-                    else "sidewall_roughness"
+                    "surface_roughness" if key1 == "sidewall_roughness" else "sidewall_roughness"
                 )
                 == 0
-            )
+
         )
     grouped = subset.group_by(["height", key1 if key2 is None else key1, key2]).agg(
         [
@@ -44,11 +35,9 @@ def group_roughness(
     intensity_err = np.array([])
     for r in unique_vals[key1]:
         if key2:
-            data = grouped.filter((pl.col(key1) == r) & (pl.col(key2) == r)).sort(
-                "height"
-            )
+            data = grouped.filter((pl.col(key1) == r) & (pl.col(key2) == r)).sort("height")
         else:
-            data = grouped.filter((pl.col(key1) == r)).sort("height")
+            data = grouped.filter(pl.col(key1) == r).sort("height")
         # If std_intensity is null (e.g. only 1 run), fill with 0
         mean_intensity = data["mean_intensity"]
         std_intensity = data["std_intensity"].fill_null(0.0)
@@ -75,7 +64,7 @@ def group_roughness3d(subset: pl.DataFrame, unique_vals: dict, key1: str, key2):
     intensity = np.zeros((len(unique_vals[key1]), len(unique_vals[key2])))
 
     for i, r in enumerate(unique_vals[key1]):
-        data = grouped.filter((pl.col(key1) == r)).sort("height")
+        data = grouped.filter(pl.col(key1) == r).sort("height")
         # for j, r2 in enumerate(unique_vals[key2]):
         #     data = data.filter((pl.col(key2) == r2)).sort("height")
         #     # If std_intensity is null (e.g. only 1 run), fill with 0
@@ -108,14 +97,12 @@ def plot_simulation_results_slice(
     df = pl.read_csv(csv_path)
     # ['material', 'height', 'sidewall_roughness', 'surface_roughness', 'wavelength', 'period', 'membrane', 'm_height', 'intensity']
     # Check if we have multiple wavelengths/periods to decide how to plot
-    df = df.filter(
-        (pl.col("sidewall_roughness") < 6) & (pl.col("surface_roughness") < 6)
-    )
+    df = df.filter((pl.col("sidewall_roughness") < 6) & (pl.col("surface_roughness") < 6))
     unique_vals = {}
     for col in df.columns:
         unique_vals[col] = df[col].unique().to_numpy()
     h = find_nearest(unique_vals["height"], gh)
-    df = df.filter((pl.col("height") == h))
+    df = df.filter(pl.col("height") == h)
     if gh == h:
         print(f"{gh} not found, using nearest value: {h} instead.")
 
@@ -131,36 +118,25 @@ def plot_simulation_results_slice(
     )
     if not mats:
         mats = unique_vals["material"]
-    print(" Material & Wavelength [nm] & Roughness [nm] & Intensity loss [\%]")
+    print(r" Material & Wavelength [nm] & Roughness [nm] & Intensity loss [\%]")
     print("  &  & Sidewall & Surface & Both")
     for j, (ax, w) in enumerate(zip(axes.flatten(), unique_vals["wavelength"])):
         for i, mat in enumerate(sorted(mats, key=len)):
             # for j, (sr,swr) in enumerate(zip(unique_vals['surface_roughness'],unique_vals['sidewall_roughness'])):
             # Filter for specific wavelength and period
 
-            subset = df.filter(
-                (pl.col("wavelength") == w) & (pl.col("material") == mat)
-            )
+            subset = df.filter((pl.col("wavelength") == w) & (pl.col("material") == mat))
             intensity, intensity_err = group_roughness(
                 subset, unique_vals, "surface_roughness", "sidewall_roughness"
             )
             intensity_unc_both = unumpy.uarray(intensity, intensity_err)
-            intensity_unc_both_loss = (
-                1 - (intensity_unc_both / intensity_unc_both[0])
-            ) * 100
+            intensity_unc_both_loss = (1 - (intensity_unc_both / intensity_unc_both[0])) * 100
 
             # for r, i in zip(unique_vals["sidewall_roughness"], ((1-(intensity_unc_both/intensity_unc_both[0]))*100)):
             #     if r in [2, 4]:
             #         print(
             #             f'Both & {mat} & {w} & {r} & {i} \\')
-            (
-                m,
-                (
-                    p,
-                    _,
-                ),
-                b,
-            ) = ax.errorbar(
+            (m, (p, _), b) = ax.errorbar(
                 unique_vals["sidewall_roughness"],
                 intensity,
                 yerr=intensity_err,
@@ -172,9 +148,7 @@ def plot_simulation_results_slice(
                 linestyle="none",
             )
 
-            intensity, intensity_err = group_roughness(
-                subset, unique_vals, "sidewall_roughness"
-            )
+            intensity, intensity_err = group_roughness(subset, unique_vals, "sidewall_roughness")
             intensity_unc_side = unumpy.uarray(intensity, intensity_err)
             intensity_unc_side_loss = (
                 (intensity_unc_side[0] - intensity_unc_side) / intensity_unc_side[0]
@@ -196,9 +170,7 @@ def plot_simulation_results_slice(
                 linestyle="none",
             )
 
-            intensity, intensity_err = group_roughness(
-                subset, unique_vals, "surface_roughness"
-            )
+            intensity, intensity_err = group_roughness(subset, unique_vals, "surface_roughness")
             intensity_unc_surf = unumpy.uarray(intensity, intensity_err)
             intensity_unc_surf_loss = (
                 (intensity_unc_surf[0] - intensity_unc_surf) / intensity_unc_surf[0]
@@ -250,14 +222,12 @@ def plot_corr(csv_path: Path, gh: np.ndarray | list | float) -> None:
     df = pl.read_csv(csv_path)
     # ['material', 'height', 'sidewall_roughness', 'surface_roughness', 'wavelength', 'period', 'membrane', 'm_height', 'intensity']
     # Check if we have multiple wavelengths/periods to decide how to plot
-    df = df.filter(
-        (pl.col("sidewall_roughness") < 6) & (pl.col("surface_roughness") < 6)
-    )
+    df = df.filter((pl.col("sidewall_roughness") < 6) & (pl.col("surface_roughness") < 6))
     unique_vals = {}
     for col in df.columns:
         unique_vals[col] = df[col].unique().to_numpy()
     h = find_nearest(unique_vals["height"], gh)
-    df = df.filter((pl.col("height") == h))
+    df = df.filter(pl.col("height") == h)
     if gh == h:
         print(f"{gh} not found, using nearest value: {h} instead.")
 
@@ -271,16 +241,14 @@ def plot_corr(csv_path: Path, gh: np.ndarray | list | float) -> None:
         sharey=True,
         # layout="constrained",
     )
-    print(" Material & Wavelength [nm] & Roughness [nm] & Intensity loss [\%]")
+    print(r" Material & Wavelength [nm] & Roughness [nm] & Intensity loss [\%]")
     print("  &  & Sidewall & Surface & Both")
     for j, (ax, w) in enumerate(zip(axes.flatten(), unique_vals["wavelength"])):
         for i, mat in enumerate(sorted(unique_vals["material"], key=len)):
             # for j, (sr,swr) in enumerate(zip(unique_vals['surface_roughness'],unique_vals['sidewall_roughness'])):
             # Filter for specific wavelength and period
             for corr in unique_vals["correlation_length"]:
-                subset = df.filter(
-                    (pl.col("wavelength") == w) & (pl.col("material") == mat)
-                )
+                subset = df.filter((pl.col("wavelength") == w) & (pl.col("material") == mat))
                 intensity, intensity_err = group_roughness(
                     subset, unique_vals, "surface_roughness", "sidewall_roughness"
                 )
@@ -289,14 +257,7 @@ def plot_corr(csv_path: Path, gh: np.ndarray | list | float) -> None:
                 #     1 - (intensity_unc_both / intensity_unc_both[0])
                 # ) * 100
                 print(corr, intensity)
-                (
-                    m,
-                    (
-                        p,
-                        _,
-                    ),
-                    b,
-                ) = ax.errorbar(
+                (m, (p, _), b) = ax.errorbar(
                     corr,
                     intensity,
                     yerr=intensity_err,
@@ -333,9 +294,7 @@ def plot_corr(csv_path: Path, gh: np.ndarray | list | float) -> None:
                     linestyle="none",
                 )
 
-                intensity, intensity_err = group_roughness(
-                    subset, unique_vals, "surface_roughness"
-                )
+                intensity, intensity_err = group_roughness(subset, unique_vals, "surface_roughness")
                 intensity_unc_surf = unumpy.uarray(intensity, intensity_err)
                 # intensity_unc_surf_loss = (
                 #     1 - (intensity_unc_surf / intensity_unc_surf[0])
@@ -368,9 +327,7 @@ def plot_corr(csv_path: Path, gh: np.ndarray | list | float) -> None:
     plt.show()
 
 
-def plot_simulation_results_slice_norm(
-    csv_path: Path, gh: np.ndarray | list | float
-) -> None:
+def plot_simulation_results_slice_norm(csv_path: Path, gh: np.ndarray | list | float) -> None:
     """
     Plots simulation results focused on specific grating heights.
 
@@ -384,14 +341,12 @@ def plot_simulation_results_slice_norm(
     df = pl.read_csv(csv_path)
     # ['material', 'height', 'sidewall_roughness', 'surface_roughness', 'wavelength', 'period', 'membrane', 'm_height', 'intensity']
     # Check if we have multiple wavelengths/periods to decide how to plot
-    df = df.filter(
-        (pl.col("sidewall_roughness") < 6) & (pl.col("surface_roughness") < 6)
-    )
+    df = df.filter((pl.col("sidewall_roughness") < 6) & (pl.col("surface_roughness") < 6))
     unique_vals = {}
     for col in df.columns:
         unique_vals[col] = df[col].unique().to_numpy()
     h = find_nearest(unique_vals["height"], gh)
-    df = df.filter((pl.col("height") == h))
+    df = df.filter(pl.col("height") == h)
     if gh == h:
         print(f"{gh} not found, using nearest value: {h} instead.")
 
@@ -411,20 +366,11 @@ def plot_simulation_results_slice_norm(
             # for j, (sr,swr) in enumerate(zip(unique_vals['surface_roughness'],unique_vals['sidewall_roughness'])):
             # Filter for specific wavelength and period
 
-            subset = df.filter(
-                (pl.col("wavelength") == w) & (pl.col("material") == mat)
-            )
+            subset = df.filter((pl.col("wavelength") == w) & (pl.col("material") == mat))
             intensity, intensity_err = group_roughness(
                 subset, unique_vals, "surface_roughness", "sidewall_roughness"
             )
-            (
-                m,
-                (
-                    p,
-                    _,
-                ),
-                b,
-            ) = ax.errorbar(
+            (m, (p, _), b) = ax.errorbar(
                 unique_vals["sidewall_roughness"],
                 intensity / intensity[0],
                 yerr=intensity_err,
@@ -436,9 +382,7 @@ def plot_simulation_results_slice_norm(
                 # linestyle="none",
             )
 
-            intensity, intensity_err = group_roughness(
-                subset, unique_vals, "sidewall_roughness"
-            )
+            intensity, intensity_err = group_roughness(subset, unique_vals, "sidewall_roughness")
             # print(p[0])
             ax.errorbar(
                 unique_vals["sidewall_roughness"],
@@ -452,9 +396,7 @@ def plot_simulation_results_slice_norm(
                 # linestyle="none",
             )
 
-            intensity, intensity_err = group_roughness(
-                subset, unique_vals, "surface_roughness"
-            )
+            intensity, intensity_err = group_roughness(subset, unique_vals, "surface_roughness")
             ax.errorbar(
                 unique_vals["surface_roughness"],
                 intensity / intensity[0],
@@ -476,13 +418,9 @@ def plot_simulation_results_slice_norm(
     fig.subplots_adjust(right=0.81)
     handles, labels = ax.get_legend_handles_labels()
     fig.legend(handles, labels, loc="center left", bbox_to_anchor=(0.81, 0.5))
-    fname = (
-        Path(__file__).resolve().parent.parent / "figures" / f"{csv_path.stem}_norm.pdf"
-    )
+    fname = Path(__file__).resolve().parent.parent / "figures" / f"{csv_path.stem}_norm.pdf"
     plt.savefig(fname)
-    fname = (
-        Path(__file__).resolve().parent.parent / "figures" / f"{csv_path.stem}_norm.png"
-    )
+    fname = Path(__file__).resolve().parent.parent / "figures" / f"{csv_path.stem}_norm.png"
     plt.savefig(fname, dpi=500)
     plt.show()
 
@@ -499,14 +437,12 @@ def plot_mesh(csv_path: Path, gh: np.ndarray | list | float) -> None:
         List or array of grating heights to filter by and plot.
     """
     df = pl.read_csv(csv_path)
-    df = df.filter(
-        (pl.col("sidewall_roughness") < 6) & (pl.col("surface_roughness") < 6)
-    )
+    df = df.filter((pl.col("sidewall_roughness") < 6) & (pl.col("surface_roughness") < 6))
     unique_vals = {}
     for col in df.columns:
         unique_vals[col] = df[col].unique().to_numpy()
     h = find_nearest(unique_vals["height"], gh)
-    df = df.filter((pl.col("height") == h))
+    df = df.filter(pl.col("height") == h)
 
     if gh == h:
         print(f"{gh} not found, using nearest value: {h} instead.")
@@ -522,9 +458,7 @@ def plot_mesh(csv_path: Path, gh: np.ndarray | list | float) -> None:
 
     for j, (ax, w) in enumerate(zip(axes.flatten(), unique_vals["wavelength"])):
         for i, mat in enumerate(sorted(unique_vals["material"], key=len)):
-            subset = df.filter(
-                (pl.col("wavelength") == w) & (pl.col("material") == mat)
-            )
+            subset = df.filter((pl.col("wavelength") == w) & (pl.col("material") == mat))
             intensity_all = group_roughness3d(
                 subset, unique_vals, "surface_roughness", "sidewall_roughness"
             )

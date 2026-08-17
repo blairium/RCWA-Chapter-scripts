@@ -32,21 +32,17 @@ Why RCWA gives the same ingredients as the MEEP run:
 
 from __future__ import annotations
 
-import numpy as np
 import grcwa
+import numpy as np
 
 try:
-    from .data import (
-        get_optical_constants,
-        materials as _MATERIALS,
-        densities as _DENSITIES,
-    )
+    from .data import densities as _DENSITIES
+    from .data import get_optical_constants
+    from .data import materials as _MATERIALS
 except ImportError:  # allow running as a script
-    from data import (
-        get_optical_constants,
-        materials as _MATERIALS,
-        densities as _DENSITIES,
-    )
+    from data import densities as _DENSITIES
+    from data import get_optical_constants
+    from data import materials as _MATERIALS
 
 # h·c in eV·nm, for wavelength → photon-energy conversion (xraydb works in eV).
 _HC_EV_NM = 1239.841984
@@ -101,8 +97,7 @@ def meep_optical_constants(material: str, wavelength_nm: float) -> complex:
     """
     if material not in EUV_MATERIALS:
         raise ValueError(
-            f"Unknown material '{material}'. "
-            f"Available (MEEP table): {sorted(EUV_MATERIALS)}"
+            f"Unknown material '{material}'. Available (MEEP table): {sorted(EUV_MATERIALS)}"
         )
     mat = EUV_MATERIALS[material]
     wls = sorted(mat)
@@ -144,9 +139,7 @@ def ocdb_optical_constants(material: str, wavelength_nm: float) -> complex:
             break
     if mat is None:
         available = [s for s in dir(ocdb.elements) if not s.startswith(("_", "add"))]
-        raise ValueError(
-            f"'{material}' not found in ocdb. Available elements: {available}"
-        )
+        raise ValueError(f"'{material}' not found in ocdb. Available elements: {available}")
 
     # ocdb raises ValueError itself if wavelength is out of the measured range.
     _, n_arr = mat.n(wavelength_nm)
@@ -255,9 +248,7 @@ class GRCWAGrating:
         self.grid = int(grid)
         self.optical_constants = optical_constants.lower()
         if self.optical_constants not in ("ocdb", "xraydb", "data", "meep"):
-            raise ValueError(
-                "optical_constants must be 'ocdb', 'xraydb', 'data' or 'meep'"
-            )
+            raise ValueError("optical_constants must be 'ocdb', 'xraydb', 'data' or 'meep'")
 
         # results (populated by run())
         self._amps: dict[int, complex] | None = None
@@ -328,13 +319,7 @@ class GRCWAGrating:
         freq = 1.0 / self.wavelength_nm  # c = 1; length unit = nm
 
         obj = grcwa.obj(
-            self.nG,
-            L1=[period, 0.0],
-            L2=[0.0, period],
-            freq=freq,
-            theta=0.0,
-            phi=0.0,
-            verbose=0,
+            self.nG, L1=[period, 0.0], L2=[0.0, period], freq=freq, theta=0.0, phi=0.0, verbose=0
         )
 
         # vacuum → grating → (membrane) → vacuum
@@ -370,7 +355,7 @@ class GRCWAGrating:
 
     # ── public API ───────────────────────────────────────────────────────────
 
-    def run(self, verbose: bool = True) -> "GRCWAGrating":
+    def run(self, verbose: bool = True) -> GRCWAGrating:
         """Solve the grating and the vacuum reference, caching results."""
         grcwa.set_backend("numpy")
 
@@ -444,10 +429,7 @@ class GRCWAGrating:
         print(f"  Duty cycle    : {self.duty_cycle}")
         print(f"  Bar           : {self.bar_thickness_nm} nm  {self.bar_material}")
         if self.membrane_thickness_nm > 0:
-            print(
-                f"  Membrane      : {self.membrane_thickness_nm} nm  "
-                f"{self.membrane_material}"
-            )
+            print(f"  Membrane      : {self.membrane_thickness_nm} nm  {self.membrane_material}")
         else:
             print("  Membrane      : none (free-standing)")
         print(f"  Polarisation  : {self.polarization}")
@@ -455,10 +437,7 @@ class GRCWAGrating:
         if self._ran:
             eff = self._eff
             print(f"\n  Total transmission : {self.total_transmission():.4f}")
-            print(
-                f"  First-order eff.   : η₊₁ = {eff.get(1, 0):.4f}, "
-                f"η₋₁ = {eff.get(-1, 0):.4f}"
-            )
+            print(f"  First-order eff.   : η₊₁ = {eff.get(1, 0):.4f}, η₋₁ = {eff.get(-1, 0):.4f}")
             print(f"  Zeroth-order eff.  : η₀  = {eff.get(0, 0):.4f}")
             print("\n  Propagating orders:")
             for m in sorted(eff):
@@ -619,9 +598,7 @@ class TwoGratingIL:
         eff = self._single.diffraction_efficiencies()
         eta1 = (eff.get(1, 0.0) + eff.get(-1, 0.0)) / 2.0
         if verbose:
-            print(
-                f"[TwoGratingIL] η±1 = {eta1:.5f}  (single grating, symmetric average)"
-            )
+            print(f"[TwoGratingIL] η±1 = {eta1:.5f}  (single grating, symmetric average)")
             print(
                 f"[TwoGratingIL] θ₁ = {self.theta1_deg:.2f}°, "
                 f"z_overlap_start = {self.z_overlap_start_nm / 1e3:.2f} µm, "
@@ -799,7 +776,7 @@ class TwoGratingIL:
     def interference_map_orders(
         self,
         max_order: int | None = None,
-        orders: "list[int] | None" = None,
+        orders: list[int] | None = None,
         x_half_nm: float | None = None,
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """
@@ -831,9 +808,7 @@ class TwoGratingIL:
 
     def _asm_propagate(self) -> None:
         """Propagate with all orders and cache the result on the instance."""
-        self._x_nm, self._z_nm, self._intensity, self._norm = self._propagate(
-            self._amps
-        )
+        self._x_nm, self._z_nm, self._intensity, self._norm = self._propagate(self._amps)
         self._z_image = self._locate_overlap_plane()
 
     def _locate_overlap_plane(self) -> float:
@@ -897,21 +872,13 @@ class TwoGratingIL:
         # multiplied by the grating's rectangular window.
         E_ap = np.zeros(n_x, dtype=complex)
 
-        g1_mask = (x_arr >= self.g1_center_nm - W / 2) & (
-            x_arr < self.g1_center_nm + W / 2
-        )
-        g2_mask = (x_arr >= self.g2_center_nm - W / 2) & (
-            x_arr < self.g2_center_nm + W / 2
-        )
+        g1_mask = (x_arr >= self.g1_center_nm - W / 2) & (x_arr < self.g1_center_nm + W / 2)
+        g2_mask = (x_arr >= self.g2_center_nm - W / 2) & (x_arr < self.g2_center_nm + W / 2)
 
         for m, A_m in amps.items():
             kxm_nm = 2.0 * np.pi * m / p  # k_x in rad/nm
-            E_ap[g1_mask] += A_m * np.exp(
-                1j * kxm_nm * (x_arr[g1_mask] - self.g1_center_nm)
-            )
-            E_ap[g2_mask] += A_m * np.exp(
-                1j * kxm_nm * (x_arr[g2_mask] - self.g2_center_nm)
-            )
+            E_ap[g1_mask] += A_m * np.exp(1j * kxm_nm * (x_arr[g1_mask] - self.g1_center_nm))
+            E_ap[g2_mask] += A_m * np.exp(1j * kxm_nm * (x_arr[g2_mask] - self.g2_center_nm))
 
         # ── Angular spectrum ──────────────────────────────────────────────
         E_spec = np.fft.fft(E_ap)
@@ -937,9 +904,7 @@ class TwoGratingIL:
         # ── Normalise so that incident intensity = 1 per unit area ────────
         total_aperture_power = np.sum(np.abs(E_ap) ** 2) * dx
         incident_power = 2.0 * W  # unit amplitude over 2×W aperture
-        norm = (
-            total_aperture_power / incident_power if total_aperture_power > 0 else 1.0
-        )
+        norm = total_aperture_power / incident_power if total_aperture_power > 0 else 1.0
         intensity /= norm
 
         # ── Crop (regime-aware, centred on the gap) ───────────────────────
@@ -964,7 +929,7 @@ class TwoGratingIL:
 # ─────────────────────────────────────────────────────────────────────────────
 
 
-def plot_grating_schematic(tg: "TwoGratingIL", ax=None):
+def plot_grating_schematic(tg: TwoGratingIL, ax=None):
     """
     Cross-section schematic of the two-grating mask and the ±1 beam paths.
 
@@ -991,9 +956,7 @@ def plot_grating_schematic(tg: "TwoGratingIL", ax=None):
 
     # Mask cross-section (just above z = 0)
     x_l = g1c_um - W_um / 2 - sol_um
-    ax.add_patch(
-        Rectangle((x_l, -mask_h), sol_um, mask_h, label="Solid mask", **solid_kw)
-    )
+    ax.add_patch(Rectangle((x_l, -mask_h), sol_um, mask_h, label="Solid mask", **solid_kw))
     ax.add_patch(
         Rectangle(
             (g1c_um - W_um / 2, -mask_h),
@@ -1051,22 +1014,8 @@ def plot_grating_schematic(tg: "TwoGratingIL", ax=None):
 
     # ±1 order inner-edge rays that cross in the overlap zone
     z_ray = np.linspace(0.0, z_end_um, 300)
-    ax.plot(
-        -gap_um / 2 + z_ray * t,
-        z_ray,
-        color="#E05C5C",
-        lw=1.4,
-        ls="--",
-        label="+1 order (G1)",
-    )
-    ax.plot(
-        +gap_um / 2 - z_ray * t,
-        z_ray,
-        color="#06B6D4",
-        lw=1.4,
-        ls="--",
-        label="−1 order (G2)",
-    )
+    ax.plot(-gap_um / 2 + z_ray * t, z_ray, color="#E05C5C", lw=1.4, ls="--", label="+1 order (G1)")
+    ax.plot(+gap_um / 2 - z_ray * t, z_ray, color="#06B6D4", lw=1.4, ls="--", label="−1 order (G2)")
 
     # Interference (overlap) diamond
     z_ov = np.linspace(tg.z_overlap_start_nm, tg.z_overlap_end_nm, 100) / 1e3
@@ -1097,7 +1046,7 @@ def plot_grating_schematic(tg: "TwoGratingIL", ax=None):
 
 
 def plot_interference_map(
-    tg: "TwoGratingIL",
+    tg: TwoGratingIL,
     x_nm,
     z_nm,
     intensity,
@@ -1117,8 +1066,8 @@ def plot_interference_map(
           Appropriate when several diffraction orders of very different strength
           share one figure; zeros render as the colormap's lowest colour.
     """
-    import matplotlib.pyplot as plt
     import matplotlib as mpl
+    import matplotlib.pyplot as plt
     from matplotlib.colors import LogNorm
 
     ax = ax or plt.gca()
@@ -1141,9 +1090,7 @@ def plot_interference_map(
         )
         ax.set_facecolor(floor)
     else:
-        im = ax.pcolormesh(
-            z_nm / 1e3, x, intensity, shading="auto", cmap=cmap, vmin=0, vmax=vmax
-        )
+        im = ax.pcolormesh(z_nm / 1e3, x, intensity, shading="auto", cmap=cmap, vmin=0, vmax=vmax)
 
     ax.set_xlabel("Depth z  [µm]")
     ax.set_ylabel("x  [µm]" if x_um else "x  [nm]  (gap centre = 0)")
@@ -1151,7 +1098,7 @@ def plot_interference_map(
     return im
 
 
-def make_main_figure(tg: "TwoGratingIL", save_path: str | None = None):
+def make_main_figure(tg: TwoGratingIL, save_path: str | None = None):
     """
     Three-panel summary recreating the MEEP ``plot_two_grating_summary`` layout:
       top-left  : beam-path schematic
@@ -1159,8 +1106,8 @@ def make_main_figure(tg: "TwoGratingIL", save_path: str | None = None):
                   depth vertical, with overlap-zone markers)
       bottom    : 1-D aerial-image linecut at z_overlap_full
     """
-    import matplotlib.pyplot as plt
     import matplotlib.gridspec as gridspec
+    import matplotlib.pyplot as plt
 
     fig = plt.figure(figsize=(14, 10), constrained_layout=True)
     gs = gridspec.GridSpec(2, 2, figure=fig)
@@ -1170,9 +1117,7 @@ def make_main_figure(tg: "TwoGratingIL", save_path: str | None = None):
     # ── Interference map: x horizontal, depth vertical (inverted), linear ──
     ax_map = fig.add_subplot(gs[0, 1])
     x_nm, z_nm, I = tg.interference_map()
-    im = ax_map.pcolormesh(
-        x_nm, z_nm / 1e3, I.T, cmap="inferno", shading="auto", vmin=0
-    )
+    im = ax_map.pcolormesh(x_nm, z_nm / 1e3, I.T, cmap="inferno", shading="auto", vmin=0)
     fig.colorbar(im, ax=ax_map, label="Normalised intensity")
     for z_val, lbl in (
         (tg.z_overlap_start_nm, "overlap start"),
@@ -1181,19 +1126,19 @@ def make_main_figure(tg: "TwoGratingIL", save_path: str | None = None):
     ):
         ax_map.axhline(z_val / 1e3, color="cyan", lw=0.8, ls="--", alpha=0.7)
         ax_map.text(
-            x_nm[-1] * 0.97,
-            z_val / 1e3,
-            lbl,
-            color="cyan",
-            fontsize=6,
-            ha="right",
-            va="bottom",
+            x_nm[-1] * 0.97, z_val / 1e3, lbl, color="cyan", fontsize=6, ha="right", va="bottom"
         )
     # Field-located aerial-image plane (where measurements are actually taken).
-    ax_map.axhline(tg.overlap_plane_nm() / 1e3, color="lime", lw=1.1, ls="-",
-                   alpha=0.9)
-    ax_map.text(x_nm[0] * 0.97, tg.overlap_plane_nm() / 1e3, "image plane",
-                color="lime", fontsize=6, ha="left", va="bottom")
+    ax_map.axhline(tg.overlap_plane_nm() / 1e3, color="lime", lw=1.1, ls="-", alpha=0.9)
+    ax_map.text(
+        x_nm[0] * 0.97,
+        tg.overlap_plane_nm() / 1e3,
+        "image plane",
+        color="lime",
+        fontsize=6,
+        ha="left",
+        va="bottom",
+    )
     ax_map.invert_yaxis()
     ax_map.set_xlabel("x  [nm]  (gap centre = 0)")
     ax_map.set_ylabel("Depth below grating  [µm]")
@@ -1257,7 +1202,7 @@ def make_main_figure(tg: "TwoGratingIL", save_path: str | None = None):
     return fig
 
 
-def make_order_buildup_figure(tg: "TwoGratingIL", save_path: str | None = None):
+def make_order_buildup_figure(tg: TwoGratingIL, save_path: str | None = None):
     """
     Per-order panels showing the field carried by each isolated diffraction
     order: m = 0 (undiffracted, straight through at the grating positions),
@@ -1310,16 +1255,7 @@ def make_order_buildup_figure(tg: "TwoGratingIL", save_path: str | None = None):
     im = None
     for ax, (label, x_nm, z_nm, I) in zip(axes, maps):
         im = plot_interference_map(
-            tg,
-            x_nm,
-            z_nm,
-            I,
-            ax=ax,
-            vmax=vmax,
-            vmin=vmin,
-            title=label,
-            x_um=True,
-            log=True,
+            tg, x_nm, z_nm, I, ax=ax, vmax=vmax, vmin=vmin, title=label, x_um=True, log=True
         )
     for ax in axes[len(maps) :]:
         ax.axis("off")
@@ -1401,8 +1337,7 @@ if __name__ == "__main__":
         print(f"  {k:28s}: {v:.3f}")
 
     print(
-        f"\nOverlap NILS = {il.image_nils():.3f}  |  "
-        f"contrast = NILS/π = {il.image_contrast():.3f}"
+        f"\nOverlap NILS = {il.image_nils():.3f}  |  contrast = NILS/π = {il.image_contrast():.3f}"
     )
 
     try:

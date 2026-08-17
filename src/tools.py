@@ -1,8 +1,8 @@
 """A collection of tools to supporting the plotting of diffraction efficency simulations."""
 
+import numpy as np
 from scipy.constants import elementary_charge
 from xraydb import material_mu
-import numpy as np
 
 
 class OpticsConstants:
@@ -106,12 +106,7 @@ class LithographyDoseCalculator:
         return np.exp(-mem_thick * mu)
 
     def dose_at_wafer(
-        self,
-        de: float,
-        mem_thick: float | None,
-        mem_mat: str | None,
-        hv: float,
-        Dm: float,
+        self, de: float, mem_thick: float | None, mem_mat: str | None, hv: float, Dm: float
     ) -> float:
         """
         Calculates the dose at the wafer given diffraction efficiency and input flux.
@@ -205,12 +200,7 @@ def mem_transmission(hv: float, mem_thick: float, mat: str) -> float:
 
 
 def dose_at_wafer(
-    de: float,
-    mem_thick: float | None,
-    mem_mat: str | None,
-    hv: float,
-    n: float,
-    Dm: float,
+    de: float, mem_thick: float | None, mem_mat: str | None, hv: float, n: float, Dm: float
 ):
     calc = LithographyDoseCalculator(n=int(n))
     return calc.dose_at_wafer(de, mem_thick, mem_mat, hv, Dm)
@@ -228,9 +218,7 @@ def radiance2irradiance(L, Area_r, r):
     return RadiometryUtils.radiance2irradiance(L, Area_r, r)
 
 
-def dose_on_mask(
-    de: float, dose_on_wafer: float, transmission: float = 0.815, n: int = 4
-) -> float:
+def dose_on_mask(de: float, dose_on_wafer: float, transmission: float = 0.815, n: int = 4) -> float:
     calc = LithographyDoseCalculator(n=n, transmission=transmission)
     return calc.dose_on_mask(de, dose_on_wafer)
 
@@ -247,13 +235,5 @@ def dose_on_mask_required(D0: float, de: float, T: float, N: int = 4) -> float:
 
 if __name__ == "__main__":
     calc = LithographyDoseCalculator(n=4)
-    print(
-        calc.dose_at_wafer(
-            0.1,
-            30,
-            "Si3N4",
-            293,
-            1,
-        )
-    )
+    print(calc.dose_at_wafer(0.1, 30, "Si3N4", 293, 1))
     print(2**3)
