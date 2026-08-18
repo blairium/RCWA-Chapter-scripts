@@ -12,6 +12,7 @@ wheels/
 
 # Other
 *.csv
+/windows
 /data
 /figures/
 *.pdf
