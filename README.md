@@ -43,12 +43,3 @@ python src/plotting.py
 ```
 
 Check the bottom of `src/plotting.py` to uncomment and use the specific plotting functions based on the data generated.
-
-## Suggested Improvements
-
-- **Performance Optimization**: `apply_roughness` in `Roughness.py` creates a dense 2D grid `epgrid` and fills it pixel by pixel in a Python loop. Vectorizing these operations using `numpy` slicing or advanced indexing would significantly speed up grid generation.
-- **Robustness**: In `generate_correlated_noise`, there is a check for `correlation_length <= 0`, but later the correlation length is used in `np.arange(-correlation_length, correlation_length)`. If `correlation_length` is a float, it should be explicitly handled or cast to an integer to avoid issues with `np.arange` step sizes.
-- **Code Quality**: Ensure consistent use of type hints, particularly in complex return types or data structures. Use modern Python typing features (e.g., `list[str]`, `tuple[...]`) consistently.
-- **Testing**: Add unit tests, particularly for the roughness generation functions to ensure that the statistical properties (RMS, correlation length) match expected outcomes.
-- **Simulation Validation**: Expand the `membrane` support in `RCWA.py`. Currently, it's a mix of string and int type hints and is somewhat brittle (e.g., handling membrane optical constants if `membrane == 0`).
-- **Data Handling**: The hardcoded paths and date formats in `run.py` and `plotting.py` could be parameterized using `argparse` or a configuration file (like `yaml` or `toml`) for better usability without editing the source code.
