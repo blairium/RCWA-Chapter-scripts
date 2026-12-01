@@ -5,6 +5,7 @@ Produces every simulated number and figure in the thesis RCWA chapter.
 ```sh
 uv run python src/run_study.py        # about 30 min on 8 cores; writes data/rerun/
 uv run python src/make_outputs.py     # figures/rerun/*.pdf and summary.txt
+uv run python src/validation.py       # thin-grating validation figure and numbers
 ```
 
 `data/` is ignored by git. `data/rerun/settings.json` records the settings, seed,
