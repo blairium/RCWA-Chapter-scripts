@@ -133,8 +133,8 @@ class LithographyDoseCalculator:
         if mem_thick and mem_mat:
             T = self.mem_transmission(hv, mem_thick, mem_mat)
 
-        # Uses the mathematically correct n**3 logic
-        return de * T * (self.n**3) * Dm
+        # Coherent sum of n beams: peak intensity scales as n**2
+        return de * T * (self.n**2) * Dm
 
     def dose_on_mask(self, de: float, dose_on_wafer: float) -> float:
         """
@@ -147,7 +147,7 @@ class LithographyDoseCalculator:
         :return: The dose on the mask.
         :rtype: float
         """
-        return dose_on_wafer / ((self.n**3) * de * self.transmission)
+        return dose_on_wafer / ((self.n**2) * de * self.transmission)
 
     def dose_on_wafer_from_mask(self, de: float, dose_on_mask: float) -> float:
         """
@@ -162,8 +162,8 @@ class LithographyDoseCalculator:
         :return: The dose on the wafer.
         :rtype: float
         """
-        # Uses the mathematically correct n**3 logic
-        return (self.n**3) * de * self.transmission * dose_on_mask
+        # Coherent sum of n beams: peak intensity scales as n**2
+        return (self.n**2) * de * self.transmission * dose_on_mask
 
     def dose_on_mask_required(self, D0: float, de: float, T: float) -> float:
         """
@@ -178,7 +178,7 @@ class LithographyDoseCalculator:
         :return: The required dose on the mask.
         :rtype: float
         """
-        return D0 / (de * T * (self.n**3))
+        return D0 / (de * T * (self.n**2))
 
 
 def analytical_de(wl: float, t: float, delta_beta: float, f: float = 0.5) -> float:
