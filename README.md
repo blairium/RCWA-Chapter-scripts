@@ -1,45 +1,47 @@
 # grcwa-compare-materials
 
-This project compares the first-order transmitted diffraction efficiency of various materials for binary gratings. It uses Rigorous Coupled-Wave Analysis (RCWA) via the `grcwa` package to simulate the optical properties of different materials with applied sidewall and surface roughness.
+Compares the first-order transmitted diffraction efficiency of candidate materials
+for binary gratings used in soft x-ray interference lithography. It uses rigorous
+coupled-wave analysis (RCWA) through the `grcwa` package, for smooth gratings and
+for gratings with sidewall and surface roughness.
 
-## Project Structure
-
-- `src/RCWA.py`: Core simulation logic using `grcwa`. Includes `calculate_first_order_transmission`.
-- `src/Roughness.py`: Functions to apply correlated noise for sidewall and surface roughness on the permittivity grid.
-- `src/data.py`: Handles fetching of optical constants and material densities, primarily using `periodictable`.
-- `src/plotting.py`: Various functions to visualize the simulation results from CSV files.
-- `src/run.py`: The main script to run batch simulations in parallel using `multiprocessing`.
-- `data/`: Directory where the simulation results are saved.
-- `figures/`: Directory where the generated plots are saved.
+See [RCWA_RERUN.md](RCWA_RERUN.md) for the model and how it differs from earlier
+results.
 
 ## Setup
 
-This project uses `uv` for dependency management. Ensure you have Python >= 3.13 installed.
+This project uses `uv` for dependency management and needs Python 3.13 or later.
 
 ```bash
 uv sync
 ```
 
-Dependencies include `grcwa`, `matplotlib`, `polars`, `periodictable`, `scipy`, `scikit-image`, `rich`, and `thesistools`.
+The figures are typeset with LaTeX (`text.usetex`), so a LaTeX installation is
+also needed to plot them. The plot style comes from
+[`thesistools`](https://github.com/blairium/thesistools).
 
-## Running Simulations
-
-The `src/run.py` script executes batch simulations across a range of parameters (heights, roughness values, wavelengths, periods, and materials). It utilizes Python's `multiprocessing` to parallelize the tasks.
-
-To run the simulations:
+## Running the study
 
 ```bash
-python src/run.py
+uv run python src/run_study.py      # simulations; about 30 min on 8 cores
+uv run python src/make_outputs.py   # figures, table rows, and quoted numbers
 ```
 
-Results are saved as CSV files in the `data/` directory. You can adjust the simulation parameters at the bottom of `src/run.py`.
+`run_study.py` writes `smooth.csv`, `all_materials.csv`, `roughness.csv`, and
+`settings.json` to `data/rerun/`. `make_outputs.py` reads them and writes to
+`figures/rerun/`. Both folders are ignored by git. The roughness profiles use a
+fixed random seed.
 
-## Plotting Results
+## Project structure
 
-The `src/plotting.py` script provides several functions to plot the simulation data. For example, to plot simulation results for specific materials:
+- `src/cross_section.py`: the RCWA model of the grating cross-section, including
+  the rough profiles and the membrane.
+- `src/run_study.py`: defines the cases and runs them in parallel.
+- `src/make_outputs.py`: turns the results into the thesis figures and numbers.
+- `src/data.py`: optical constants and material densities.
+- `src/tools.py`: thin-grating (analytical) efficiency and dose calculations.
+- `src/plotting.py`: shared plot style and colours.
+- `src/mcn_mat_list.txt`: candidate materials.
 
-```bash
-python src/plotting.py
-```
-
-Check the bottom of `src/plotting.py` to uncomment and use the specific plotting functions based on the data generated.
+`src/4-grating-power.py`, `src/plot_roughness_figs.py`, and the `__main__` block of
+`src/plotting.py` belong to an earlier model and are not used by the study above.
