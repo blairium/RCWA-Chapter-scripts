@@ -25,6 +25,7 @@ also needed to plot them. The plot style comes from
 ```bash
 uv run python src/run_study.py      # simulations; about 30 min on 8 cores
 uv run python src/make_outputs.py   # figures, table rows, and quoted numbers
+uv run python src/validation.py     # check against thin-grating theory
 ```
 
 `run_study.py` writes `smooth.csv`, `all_materials.csv`, `roughness.csv`, and
@@ -32,12 +33,21 @@ uv run python src/make_outputs.py   # figures, table rows, and quoted numbers
 `figures/rerun/`. Both folders are ignored by git. The roughness profiles use a
 fixed random seed.
 
+## Validation
+
+`validation.py` compares the model with the thin-grating (analytical) efficiency
+for smooth, freestanding Ni and W gratings over ranges of thickness and period.
+It also runs a lossless case, a harmonic-convergence test, and a TM comparison.
+It does not depend on `run_study.py`, and writes `rcwa_validation.pdf` and
+`validation.txt` to `figures/rerun/`.
+
 ## Project structure
 
 - `src/cross_section.py`: the RCWA model of the grating cross-section, including
   the rough profiles and the membrane.
 - `src/run_study.py`: defines the cases and runs them in parallel.
 - `src/make_outputs.py`: turns the results into the thesis figures and numbers.
+- `src/validation.py`: validation against thin-grating theory.
 - `src/data.py`: optical constants and material densities.
 - `src/tools.py`: thin-grating (analytical) efficiency and dose calculations.
 - `src/plotting.py`: shared plot style and colours.
