@@ -4,23 +4,34 @@ Validate the RCWA model against thin-grating (scalar) theory.
     uv run python src/validation.py
 
 Writes figures/rerun/rcwa_validation.pdf and validation.txt. All gratings are
-freestanding, with a duty cycle of 0.5, at normal incidence.
+freestanding, with a duty cycle of 0.5, at normal incidence. The exception is the
+last check, TM against TE, which covers every ideal (smooth) geometry of the
+thesis study, with and without the membrane.
 """
 
-import pathlib
-from dataclasses import replace
+import os
 
-import grcwa
-import matplotlib.pyplot as plt
-import numpy as np
-from matplotlib.lines import Line2D
-from matplotlib.ticker import NullFormatter, ScalarFormatter
-from thesistools.plotting import add_subfig_label, panel_labeller
+# One BLAS thread per worker; must be set before numpy is imported.
+for var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ[var] = "1"
 
-from cross_section import SETTINGS, first_order_efficiency, line_profile, permittivity
-from data import get_optical_constants
-from plotting import colours  # also applies the thesis plot style
-from tools import analytical_de
+import itertools  # noqa: E402
+import multiprocessing  # noqa: E402
+import pathlib  # noqa: E402
+from dataclasses import replace  # noqa: E402
+
+import grcwa  # noqa: E402
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+from matplotlib.lines import Line2D  # noqa: E402
+from matplotlib.ticker import NullFormatter, ScalarFormatter  # noqa: E402
+from thesistools.plotting import add_subfig_label, panel_labeller  # noqa: E402
+
+from cross_section import SETTINGS, first_order_efficiency, line_profile, permittivity  # noqa: E402
+from data import get_optical_constants  # noqa: E402
+from plotting import colours  # noqa: E402  (also applies the thesis plot style)
+from run_study import ALL_MATERIALS, SWEEP_HEIGHTS, SWEEP_MATERIALS  # noqa: E402
+from tools import analytical_de  # noqa: E402
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "figures" / "rerun"
 
@@ -63,6 +74,41 @@ def rcwa(material, wavelength, height, **kwargs):
 def q_parameter(wavelength, height, period):
     """Klein-Cook parameter with a mean refractive index of 1."""
     return 2 * np.pi * wavelength * height / period**2
+
+
+def tm_case(case: tuple) -> tuple:
+    """TE and TM efficiency of one ideal geometry of the study (period = 2 x height)."""
+    material, wavelength, height, membrane = case
+    te, tm = (
+        first_order_efficiency(material, wavelength, height, membrane=membrane, tm=polarisation)
+        for polarisation in (False, True)
+    )
+    return (*case, te, tm)
+
+
+def tm_survey(say) -> None:
+    """TM against TE for every material and ideal geometry simulated in the thesis."""
+    smooth_40 = [(m, wl, HEIGHT, False) for m, wl in itertools.product(ALL_MATERIALS, WAVELENGTHS)]
+    sweep = [
+        (m, wl, float(h), mem)
+        for m, wl, h, mem in itertools.product(
+            SWEEP_MATERIALS, WAVELENGTHS, SWEEP_HEIGHTS, [False, True]
+        )
+    ]
+    with multiprocessing.Pool(processes=max(1, multiprocessing.cpu_count() - 1)) as pool:
+        results = {
+            "all materials, h = 40": pool.map(tm_case, smooth_40, chunksize=4),
+            "sweep, h = 20 to 150": pool.map(tm_case, sweep, chunksize=16),
+        }
+    heights = results["sweep, h = 20 to 150"]
+    results["sweep, h = 20 to 39"] = [r for r in heights if r[2] < 40]
+    results["sweep, h = 40 to 150"] = [r for r in heights if r[2] >= 40]
+
+    say("\n== (f) TM/TE - 1 [%] over the thesis geometries: cases, min, max, worst case")
+    for label, rows in results.items():
+        difference = np.array([(r[-1] / r[-2] - 1) * 100 for r in rows])
+        worst = rows[int(np.argmax(np.abs(difference)))][:4]
+        say(f"{label}: {len(rows)} {difference.min():+.3f} {difference.max():+.3f} {worst}")
 
 
 def main() -> None:
@@ -151,6 +197,8 @@ def main() -> None:
                 tm = rcwa(m, wl, HEIGHT, n_orders=n, tm=True)
                 row.append(f"{(tm / te - 1) * 100:+.3f}")
             say(f"{m} {wl} " + " ".join(row))
+
+    tm_survey(say)
 
     figure(thickness, periods)
     text = "\n".join(lines) + "\n"
