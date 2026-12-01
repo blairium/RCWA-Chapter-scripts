@@ -3,7 +3,7 @@ RCWA of a binary transmission grating described by its x-z cross-section.
 
 x is the grating-vector direction, y runs along the lines (invariant) and z is the
 film normal, with z = 0 at the base of the grating. Light travels towards -z at
-normal incidence with E parallel to the lines (TE).
+normal incidence with E parallel to the lines (TE) unless TM is requested.
 
 Roughness is applied to the cross-section: the two sidewalls are x_L(z) and x_R(z),
 and the top surface is h(x). The cross-section is sliced into thin layers along z.
@@ -145,6 +145,7 @@ def first_order_efficiency(
     surface_rms: float = 0.0,
     realisation: int = 0,
     settings: Settings = SETTINGS,
+    tm: bool = False,
 ) -> float:
     """Transmitted +1 order efficiency (fraction of incident power)."""
     s = settings
@@ -170,7 +171,8 @@ def first_order_efficiency(
     assert np.all(obj.G[:, 1] == 0), "truncation includes y harmonics"
 
     obj.GridLayer_geteps((1.0 + profile.fill[::-1] * (eps - 1.0)).ravel())
-    obj.MakeExcitationPlanewave(0, 0, 1, 0, order=0)  # s polarisation: TE
+    # (p, s) amplitudes: s is TE, p is TM.
+    obj.MakeExcitationPlanewave(int(tm), 0, int(not tm), 0, order=0)
     _, transmitted = obj.RT_Solve(byorder=1)
     index = np.flatnonzero((obj.G[:, 0] == 1) & (obj.G[:, 1] == 0))[0]
     return float(np.real(transmitted[index]))
