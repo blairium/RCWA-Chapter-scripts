@@ -36,10 +36,12 @@ fixed random seed.
 ## Validation
 
 `validation.py` compares the model with the thin-grating (analytical) efficiency
-for smooth, freestanding Ni and W gratings over ranges of thickness and period.
-It also runs a lossless case, a harmonic-convergence test, and a TM comparison.
-It does not depend on `run_study.py`, and writes `rcwa_validation.pdf` and
-`validation.txt` to `figures/rerun/`.
+for smooth, freestanding Ni and W gratings over ranges of thickness and period,
+and runs lossless and harmonic-convergence tests. It also compares TM with TE
+efficiency for every ideal (smooth) geometry of the study, with and without the
+membrane. It takes the list of cases from `run_study.py` but needs none of its
+results, and writes `rcwa_validation.pdf` and `validation.txt` to
+`figures/rerun/`.
 
 ## Project structure
 
