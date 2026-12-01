@@ -71,6 +71,8 @@ def get_optical_constants(compound: str, wavelength: float, density: str | None 
     """
 
     compound = str(compound)
+    if compound.upper() == "HSQ":
+        compound = "SiO2"  # HSQ masks are modelled as cured
     if compound.upper() == "PMMA":
         compound = "C5H8O2"
     if compound.lower() == "diamond":
